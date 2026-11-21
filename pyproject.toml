@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ferrep"
+version = "0.1.0.dev1"
+description = "Experimental contracts and runner for extensible FER benchmarking"
+readme = "README.md"
+license = {file = "LICENSE"}
+authors = [{name = "Michał Wróbel"}]
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+ferrep = "ferrep.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["ferrep*"]
