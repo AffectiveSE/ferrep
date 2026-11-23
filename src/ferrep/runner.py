@@ -16,8 +16,9 @@ from .storage import ContractError, digest, file_hash, read, seal, unseal, write
 
 def core_identity():
     folder = Path(__file__).parent
+    sources = [p for p in sorted(folder.rglob('*')) if p.suffix in ('.py', '.json')]
     return dict(version=__version__, source_sha256=digest({p.relative_to(folder).as_posix(): file_hash(p)
-                                                           for p in sorted(folder.rglob('*.py'))}))
+                                                           for p in sources}))
 
 
 def _session_close(ledger, session, elapsed, state):

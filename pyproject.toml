@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ferrep"
-version = "0.1.0.dev1"
+version = "0.2.0.dev1"
 description = "Experimental contracts and runner for extensible FER benchmarking"
 readme = "README.md"
 license = {file = "LICENSE"}
@@ -18,3 +18,6 @@ ferrep = "ferrep.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["ferrep*"]
+
+[tool.setuptools.package-data]
+ferrep = ["profiles/*.json"]

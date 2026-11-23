@@ -1,11 +1,14 @@
-"""Executable contracts for synthetic datasets and evaluation protocols."""
+"""Executable contracts for datasets and evaluation protocols."""
 import math
+from .media import validate_video_manifest, video_manifest_identity
 from .storage import ContractError, digest, integer, keys
 
 EVALUATOR = 'ferrep.single-label.v1'
 
 
 def validate_manifest(value):
+    if isinstance(value, dict) and value.get('schema') == 'ferrep.dataset.v2':
+        return validate_video_manifest(value)
     keys(value, ['schema', 'name', 'input_kind', 'classes', 'samples'], 'manifest')
     if value['schema'] != 'ferrep.dataset.v1' or value['input_kind'] != 'synthetic-vector-v1':
         raise ContractError('MVP supports ferrep.dataset.v1 / synthetic-vector-v1 only')
@@ -50,11 +53,16 @@ def validate_manifest(value):
 
 
 def dataset_id(manifest):
-    return digest(validate_manifest(manifest))
+    manifest = validate_manifest(manifest)
+    if manifest['schema'] == 'ferrep.dataset.v2':
+        return digest(video_manifest_identity(manifest))
+    return digest(manifest)
 
 
 def evaluation_rows(manifest):
-    return [dict(id=r['id'], label=r['label'], group=r['group'], content_sha256=digest(r['input']))
+    video = manifest['input_kind'] == 'video-file-v1'
+    return [dict(id=r['id'], label=r['label'], group=r['group'],
+                 content_sha256=r['input']['sha256'] if video else digest(r['input']))
             for r in manifest['samples'] if r['split'] == 'test']
 
 
@@ -88,6 +96,8 @@ def validate_protocol(value):
 
 def bind(manifest, protocol):
     manifest = validate_manifest(manifest)
+    if manifest['input_kind'] != 'synthetic-vector-v1':
+        raise ContractError('Use a verified prepared cache for model execution; raw media is not a model input')
     validate_protocol(protocol)
     if (protocol['data_id'] != digest(manifest)
             or protocol['test_set_id'] != digest(evaluation_rows(manifest))
@@ -98,6 +108,8 @@ def bind(manifest, protocol):
 
 def make_protocol(manifest, *, mode='train_eval', seed=41, epochs=3, max_seconds=60):
     manifest = validate_manifest(manifest)
+    if manifest['input_kind'] != 'synthetic-vector-v1':
+        raise ContractError('Raw video needs a preparation/execution protocol; synthetic cost scope cannot be reused')
     return validate_protocol(dict(schema='ferrep.protocol.v1', data_id=digest(manifest),
                                   test_set_id=digest(evaluation_rows(manifest)), classes=manifest['classes'], mode=mode,
                                   seed=seed, epochs=epochs, max_seconds=max_seconds,

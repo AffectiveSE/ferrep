@@ -1,0 +1,18 @@
+{
+  "schema": "ferrep.ravdess-profile.v1",
+  "id": "benchmark24-ravdess6",
+  "modality": "01",
+  "vocal_channel": "01",
+  "classes": ["neutral", "happy", "sad", "angry", "fear", "disgust"],
+  "emotion_to_label": {"01": 0, "03": 1, "04": 2, "05": 3, "06": 4, "07": 5},
+  "actors": {
+    "train": [2, 3, 4, 5, 6, 7, 9, 11, 12, 14, 16, 17, 19, 20, 23, 24],
+    "validation": [8, 13, 18, 21],
+    "test": [1, 10, 15, 22]
+  },
+  "origin": {
+    "dataset": "https://zenodo.org/records/1188976",
+    "split_owner": "FEReplication benchmark24-v1; not an official RAVDESS split",
+    "benchmark24_protocol_sha256": "14be8fdf7ebec76b509a74299d39b681d856b0405df9a2810cbad633c0b3b8ac"
+  }
+}
