@@ -1,6 +1,7 @@
 """Executable contracts for datasets and evaluation protocols."""
 import math
 from .media import validate_video_manifest, video_manifest_identity
+from .sequences import sequence_identity, validate_sequences
 from .storage import ContractError, digest, integer, keys
 
 EVALUATOR = 'ferrep.single-label.v1'
@@ -9,6 +10,8 @@ EVALUATOR = 'ferrep.single-label.v1'
 def validate_manifest(value):
     if isinstance(value, dict) and value.get('schema') == 'ferrep.dataset.v2':
         return validate_video_manifest(value)
+    if isinstance(value, dict) and value.get('schema') == 'ferrep.dataset.v3':
+        return validate_sequences(value)
     keys(value, ['schema', 'name', 'input_kind', 'classes', 'samples'], 'manifest')
     if value['schema'] != 'ferrep.dataset.v1' or value['input_kind'] != 'synthetic-vector-v1':
         raise ContractError('MVP supports ferrep.dataset.v1 / synthetic-vector-v1 only')
@@ -56,10 +59,14 @@ def dataset_id(manifest):
     manifest = validate_manifest(manifest)
     if manifest['schema'] == 'ferrep.dataset.v2':
         return digest(video_manifest_identity(manifest))
+    if manifest['schema'] == 'ferrep.dataset.v3':
+        return digest(sequence_identity(manifest))
     return digest(manifest)
 
 
 def evaluation_rows(manifest):
+    if manifest['input_kind'] == 'aligned-jpeg-zip-v1':
+        raise ContractError('Sequence content/group qualification required before model evaluation')
     video = manifest['input_kind'] == 'video-file-v1'
     return [dict(id=r['id'], label=r['label'], group=r['group'],
                  content_sha256=r['input']['sha256'] if video else digest(r['input']))

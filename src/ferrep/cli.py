@@ -1,11 +1,12 @@
 """Small CLI: import or validate dataset, execute selected adapter, audit or compare JSON."""
 import argparse
+import getpass
 import json
 import sys
 from pathlib import Path
 from .contracts import bind, dataset_id, validate_manifest
 from .results import audit_result, compare
-from .storage import ContractError, read, seal, write
+from .storage import ContractError, digest, read, seal, write
 
 
 def progress(done, total):
@@ -28,6 +29,14 @@ def main(argv=None):
         importer.add_argument('--output', required=True, help='New output directory outside the dataset')
         importer.add_argument('--profile', help='Optional explicit JSON selection/split profile')
         importer.add_argument('--ffprobe', help='Optional ffprobe executable for video stream inspection')
+    dfew = commands.add_parser('import-dfew')
+    dfew.add_argument('--root', required=True, help='Directory containing the original DFEW ZIP archives')
+    dfew.add_argument('--output', required=True, help='New output directory outside the dataset')
+    dfew.add_argument('--password-file', help='Private text file; otherwise read password interactively')
+    prep = commands.add_parser('validate-preparation')
+    prep.add_argument('--manifest', required=True)
+    prep.add_argument('--plan', required=True)
+    prep.add_argument('--receipt')
     run = commands.add_parser('run')
     for argument in ('manifest', 'protocol', 'adapter', 'name', 'output'):
         run.add_argument('--' + argument, required=True)
@@ -55,12 +64,18 @@ def main(argv=None):
             if args.ffprobe and not args.root:
                 raise ContractError('--ffprobe requires --root')
             if args.root:
-                from .media import verify_files
-                if data['input_kind'] != 'video-file-v1':
+                if data['input_kind'] not in ('video-file-v1', 'aligned-jpeg-zip-v1'):
                     raise ContractError('--root requires a real-media manifest')
                 if args.report and Path(args.report).resolve().is_relative_to(Path(args.root).resolve()):
                     raise ContractError('Write verification reports outside the read-only media root')
-                result = verify_files(data, args.root, ffprobe=args.ffprobe, progress=progress)
+                if data['input_kind'] == 'aligned-jpeg-zip-v1':
+                    from .dfew import verify_archives
+                    if args.ffprobe:
+                        raise ContractError('ffprobe is for video files, not DFEW ZIPs')
+                    result = verify_archives(data, args.root, progress=progress)
+                else:
+                    from .media import verify_files
+                    result = verify_files(data, args.root, ffprobe=args.ffprobe, progress=progress)
                 result['files_verified'] = True
             if args.report:
                 write(args.report, seal(result))
@@ -76,6 +91,26 @@ def main(argv=None):
             result = {k: receipt[k] for k in ('status', 'data_id', 'manifest_sha256', 'summary', 'full_decode_checked',
                                               'training_ready', 'elapsed_seconds', 'video_metadata_checked')}
             result['output'] = args.output
+
+        elif args.command == 'import-dfew':
+            from .dfew import import_dfew
+            if args.password_file:
+                password = Path(args.password_file).read_bytes().rstrip(b'\r\n')
+            else:
+                password = getpass.getpass('DFEW password: ').encode()
+            receipt = import_dfew(args.root, args.output, password=password, progress=progress)
+            result = {k: receipt[k] for k in ('status', 'data_id', 'manifest_sha256', 'summary', 'full_decode_checked',
+                                              'training_ready', 'elapsed_seconds')}
+            result.update(video_metadata_checked=False, output=args.output)
+
+        elif args.command == 'validate-preparation':
+            from .preparation import validate_plan, validate_receipt
+            manifest, plan = read(args.manifest), read(args.plan)
+            validate_plan(plan, manifest)
+            if args.receipt:
+                validate_receipt(read(args.receipt), plan, manifest)
+            result = dict(status='preparation_contract_valid', plan_id=digest(plan),
+                          receipt_checked=bool(args.receipt), prepared_files_verified=False, execution_performed=False)
 
         elif args.command == 'run':
             from .runner import run as execute

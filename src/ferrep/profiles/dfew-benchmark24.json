@@ -1,0 +1,57 @@
+{
+  "schema": "ferrep.dfew-profile.v1",
+  "id": "benchmark24-dfew-fold1",
+  "classes": [
+    "neutral",
+    "happy",
+    "sad",
+    "angry",
+    "fear",
+    "disgust",
+    "surprise"
+  ],
+  "label_map": {
+    "1": 1,
+    "2": 2,
+    "3": 0,
+    "4": 3,
+    "5": 6,
+    "6": 5,
+    "7": 4
+  },
+  "fold": 1,
+  "validation_fraction": 0.1,
+  "seed": 20261117,
+  "expected_clips": 11697,
+  "archive_sha256": {
+    "Clip/clip_224x224_part_1.zip": "d9f7798e9392723b97389f4b59e1977159e49d5d846d3655d11321aa8e798f5f",
+    "Clip/clip_224x224_part_2.zip": "c9aab928dbe6390755a4dbf5b56344439e67895d88c4b7f81d445be4e20c0ecf",
+    "Clip/clip_224x224_part_3.zip": "1d845796d1452f822cea6f72910a61463f11bdfbcabe592686119e888e7de4e0",
+    "Clip/clip_224x224_part_4.zip": "e4f9498516f83346ef79d9dda6d4500da7ce1579ca792effe5ba7d156bc5c543",
+    "Clip/clip_224x224_part_5.zip": "4cb520bd330d901a8d42783ae0a34bdc1d56b83c8bae18f9f2d13ad7ceb58d15",
+    "Clip/clip_224x224_part_6.zip": "304290942d0835ddaab188f3479ad0bc4e3794c5624351bc91981af3a09fe962",
+    "Clip/clip_224x224_part_7.zip": "d1d6102ddf430bae539573bb603dbfeee79ceee68176ea199a98b4e9931b96af",
+    "Clip/clip_224x224_part_8.zip": "a7c2128f82bc8478aeb9dd858d9b4ad9b635e25210c171851ede2afe5e078470",
+    "Clip/clip_224x224_part_9.zip": "e3d9eedb520db774893d2cfcb2a33486ee6951ef9fc4537fd832bd5f571bd2dd",
+    "Clip/clip_224x224_part_10.zip": "cf5fd6958b8ea4b743b1fe64470d3298404910c747f3741e33f68fb7a89ae873",
+    "Clip/clip_224x224_part_11.zip": "e21b93cc64994f29c1d4f97163ea585d92356bbb26ad3ac7f97c810fb3950875",
+    "EmoLabel_DataSplit/train(single-labeled).zip": "adec3cbd9d2db2f11b81fe2be09f04ecbf4e35a160ac5e7b1ba8ac3352885a87",
+    "EmoLabel_DataSplit/test(single-labeled).zip": "c99fb34109fb36f4fd70a1a295aee7661d0fe5bb23a2fd85a3973441906d9718"
+  },
+  "duplicate_exclusions": [
+    {
+      "id": 8064,
+      "original_partition": "train",
+      "reference_id": 300,
+      "reference_partition": "test",
+      "frames": 48,
+      "content_sha256": "a8b463fc1842cff828ba1a3e72746a9b6ffae31398ed641c84d2374011a906b8",
+      "reason": "Exact full-sequence copy of an official test clip; retain official test"
+    }
+  ],
+  "origin": {
+    "dataset": "https://dfew-dataset.github.io/",
+    "split_owner": "Official fold 1 test; FEReplication stratified validation and duplicate exclusion",
+    "group_identity": "Actor/movie identities unknown; no subject-disjoint claim"
+  }
+}

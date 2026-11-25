@@ -34,4 +34,39 @@ ferrep validate-dataset output/ravdess/manifest.json --root /new/data/RAVDESS
 ```
 
 `data_id` does not depend on file paths, so moving or rearranging the same files keeps it.
-Raw videos cannot be used directly by `ferrep run` yet.
+Raw videos and DFEW archives cannot be used directly by `ferrep run` yet.
+
+## DFEW
+
+```bash
+ferrep import-dfew --root /data/DFEW --output output/dfew --password-file /private/dfew-password.txt
+```
+
+The root directory must contain the original archives: `Clip/clip_224x224_part_1.zip` to
+`part_11.zip`, and `EmoLabel_DataSplit/train(single-labeled).zip` and `test(single-labeled).zip`.
+Their hashes must match the bundled profile. Without `--password-file` the command asks for the
+password. The password is never saved.
+
+The profile uses the official fold 1 and seven classes: the six above and surprise. The
+validation set is our own stratified 10% of the official training set.
+
+| Train | Validation | Test |
+|---|---|---|
+| 8417 clips | 938 clips | 2341 clips |
+
+Clip 08064 (train) is excluded because it is an exact copy of test clip 00300. DFEW does not
+identify actors or movies, so `group` is `null` and the splits are not subject-independent.
+
+The archives are not extracted and the images are not decoded during the import.
+
+## Preparation contract
+
+A preparation plan describes how source files become RGB frames: the ordered steps, their
+versions, parameters and hashes of the tools used. A receipt lists the outcome for every
+sample, including rejected ones, and the time of every attempt, including failed ones.
+
+```bash
+ferrep validate-preparation --manifest output/ravdess/manifest.json --plan plan.json --receipt receipt.json
+```
+
+This command checks only the two JSON files. It does not prepare any data.
