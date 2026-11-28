@@ -69,4 +69,5 @@ sample, including rejected ones, and the time of every attempt, including failed
 ferrep validate-preparation --manifest output/ravdess/manifest.json --plan plan.json --receipt receipt.json
 ```
 
-This command checks only the two JSON files. It does not prepare any data.
+This command checks only the two JSON files. It does not prepare any data. See [preparation](preparation.md)
+for the actual preparation.

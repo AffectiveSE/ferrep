@@ -1,4 +1,4 @@
-"""Small CLI: import or validate dataset, execute selected adapter, audit or compare JSON."""
+"""Small CLI: import, validate or prepare dataset, execute selected adapter, audit or compare JSON."""
 import argparse
 import getpass
 import json
@@ -12,6 +12,12 @@ from .storage import ContractError, digest, read, seal, write
 def progress(done, total):
     if done % 100 == 0 or done == total:
         print(f'CHECKED {done}/{total}', file=sys.stderr, flush=True)
+
+
+def read_password(path):
+    if path:
+        return Path(path).read_bytes().rstrip(b'\r\n')
+    return getpass.getpass('DFEW password: ').encode()
 
 
 def main(argv=None):
@@ -37,6 +43,27 @@ def main(argv=None):
     prep.add_argument('--manifest', required=True)
     prep.add_argument('--plan', required=True)
     prep.add_argument('--receipt')
+    plan_prep = commands.add_parser('plan-preparation')
+    plan_prep.add_argument('--manifest', required=True)
+    plan_prep.add_argument('--output', required=True)
+    prepare = commands.add_parser('prepare')
+    for argument in ('manifest', 'plan', 'root', 'output', 'import-receipt'):
+        prepare.add_argument('--' + argument, required=True)
+    prepare.add_argument('--prior-import-attempt', action='append', default=[],
+                         help='Status file of a failed import; its time is charged too')
+    prepare.add_argument('--password-file', help='DFEW password file; otherwise read password interactively')
+    prepare.add_argument('--max-seconds', type=int, default=84600)
+    prepare.add_argument('--max-clips', type=int, help='Pause after this many newly prepared clips')
+    prepare.add_argument('--resume', action='store_true')
+    verify = commands.add_parser('verify-cache')
+    verify.add_argument('--output', required=True)
+    prepare_worker = commands.add_parser('_prepare-worker', help=argparse.SUPPRESS)
+    for argument in ('output', 'root', 'clip'):
+        prepare_worker.add_argument('--' + argument, required=True)
+    prepare_worker.add_argument('--password-fd', type=int)
+    for command in (plan_prep, prepare, prepare_worker):
+        for argument in ('ffmpeg', 'ffprobe', 'detectors'):
+            command.add_argument('--' + argument)
     run = commands.add_parser('run')
     for argument in ('manifest', 'protocol', 'adapter', 'name', 'output'):
         run.add_argument('--' + argument, required=True)
@@ -94,11 +121,8 @@ def main(argv=None):
 
         elif args.command == 'import-dfew':
             from .dfew import import_dfew
-            if args.password_file:
-                password = Path(args.password_file).read_bytes().rstrip(b'\r\n')
-            else:
-                password = getpass.getpass('DFEW password: ').encode()
-            receipt = import_dfew(args.root, args.output, password=password, progress=progress)
+            receipt = import_dfew(args.root, args.output, password=read_password(args.password_file),
+                                  progress=progress)
             result = {k: receipt[k] for k in ('status', 'data_id', 'manifest_sha256', 'summary', 'full_decode_checked',
                                               'training_ready', 'elapsed_seconds')}
             result.update(video_metadata_checked=False, output=args.output)
@@ -111,6 +135,34 @@ def main(argv=None):
                 validate_receipt(read(args.receipt), plan, manifest)
             result = dict(status='preparation_contract_valid', plan_id=digest(plan),
                           receipt_checked=bool(args.receipt), prepared_files_verified=False, execution_performed=False)
+
+        elif args.command == 'plan-preparation':
+            from .frame_backend import make_plan
+            from .resources import require_local
+            require_local()
+            plan = make_plan(validate_manifest(read(args.manifest)), ffmpeg=args.ffmpeg, ffprobe=args.ffprobe,
+                             detectors=args.detectors)
+            write(args.output, plan)
+            result = dict(status='plan_created', plan_id=digest(plan), output=args.output)
+
+        elif args.command == 'prepare':
+            from .prepare_executor import prepare
+            dfew = read(args.manifest)['input_kind'] == 'aligned-jpeg-zip-v1'
+            result = prepare(manifest_path=args.manifest, plan_path=args.plan, root=args.root, output=args.output,
+                             import_receipt=args.import_receipt, previous_imports=args.prior_import_attempt,
+                             ffmpeg=args.ffmpeg, ffprobe=args.ffprobe, detectors=args.detectors,
+                             password=read_password(args.password_file) if dfew else None,
+                             max_seconds=args.max_seconds, max_clips=args.max_clips, resume=args.resume)
+            exit_code = 0 if result['status'] in ('complete', 'paused', 'reused_verified_cache') else 2
+
+        elif args.command == 'verify-cache':
+            from .prepared_cache import verify_cache
+            result = verify_cache(args.output)
+
+        elif args.command == '_prepare-worker':
+            from .frame_backend import worker
+            worker(args)
+            result = dict(status='clip_prepared')
 
         elif args.command == 'run':
             from .runner import run as execute
