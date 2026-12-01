@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 from .contracts import validate_manifest
 from .frame_backend import clip_key, image_info, source_id
-from .media import media_path, sha256_string
+from .media import fingerprint, media_path, sha256_string
 from .preparation import validate_plan, validate_receipt
 from .resources import require_local
 from .storage import ContractError, digest, file_hash, integer, keys, read, unseal
@@ -16,7 +16,7 @@ def tick(deadline):
         raise TimeoutError('Preparation time budget exhausted')
 
 
-def verify_clip(root, row, plan, *, deadline=None):
+def verify_clip(root, row, plan, *, deadline=None, decode_images=True):
     tick(deadline)
     root = Path(root)
     key = clip_key(row)
@@ -68,7 +68,13 @@ def verify_clip(root, row, plan, *, deadline=None):
         if not data['path'].startswith(f'clips/{key}/') or data['path'] in seen:
             raise ContractError('Invalid/repeated output path')
         seen.add(data['path'])
-        actual = image_info(media_path(root, data['path']))
+        image_path = media_path(root, data['path'])
+        if decode_images:
+            actual = image_info(image_path)
+        else:
+            if (data['width'], data['height'], data['color_space']) not in ((224, 224, 'RGB'), (256, 256, 'RGB')):
+                raise ContractError('Invalid committed image shape')
+            actual = dict(width=data['width'], height=data['height'], color_space='RGB', **fingerprint(image_path))
         if actual != {k: v for k, v in data.items() if k != 'path'}:
             raise ContractError('Prepared JPEG bytes or dimensions changed')
         if is_video and (actual['width'], actual['height']) != (224, 224):
@@ -96,7 +102,7 @@ def verify_clip(root, row, plan, *, deadline=None):
                 content_sha256=output_hash.hexdigest() if usable else None)
 
 
-def verify_indices(root, manifest, plan, *, allow_partial=False, deadline=None):
+def verify_indices(root, manifest, plan, *, allow_partial=False, deadline=None, decode_images=True):
     manifest = validate_manifest(manifest)
     validate_plan(plan, manifest)
     infos = []
@@ -107,7 +113,7 @@ def verify_indices(root, manifest, plan, *, allow_partial=False, deadline=None):
         path = Path(root) / 'clips' / clip_key(row) / 'index.json'
         if allow_partial and not path.exists():
             continue
-        info = verify_clip(root, row, plan, deadline=deadline)
+        info = verify_clip(root, row, plan, deadline=deadline, decode_images=decode_images)
         for table, value in ((content, info['content_sha256']), (source, info['source_content_sha256'])):
             if value is not None and table.setdefault(value, row['split']) != row['split']:
                 raise ContractError('Exact sequence content crosses prepared splits')
@@ -115,7 +121,7 @@ def verify_indices(root, manifest, plan, *, allow_partial=False, deadline=None):
     return infos
 
 
-def verify_cache(output):
+def verify_cache(output, *, decode_images=True):
     require_local()
     started = time.monotonic()
     root = Path(output).resolve(strict=True)
@@ -125,7 +131,7 @@ def verify_cache(output):
     validate_receipt(receipt, job['plan'], job['manifest'])
     if complete['job_id'] != job['job_id'] or complete['receipt_sha256'] != file_hash(root / 'receipt.json'):
         raise ContractError('Cache receipt identity mismatch')
-    infos = verify_indices(root, job['manifest'], job['plan'])
+    infos = verify_indices(root, job['manifest'], job['plan'], decode_images=decode_images)
     tokens = [v['token'] for v in infos]
     if complete['clip_indices'] != tokens or receipt['samples'] != [v['sample'] for v in infos]:
         raise ContractError('Cache inventory/sample receipt mismatch')
@@ -136,4 +142,5 @@ def verify_cache(output):
                 usable_frames=sum(i['frames'] for i in infos), source_frames=sum(i['source_frames'] for i in infos),
                 rejected_clips=sum(i['sample']['status'] == 'rejected' for i in infos),
                 charged_preparation_seconds=receipt['charged_seconds'], verification_seconds=time.monotonic() - started,
-                all_prepared_files_verified=True, images_decoded_this_check=True, model_execution_performed=False)
+                all_prepared_files_verified=True, images_decoded_this_check=decode_images,
+                model_execution_performed=False)

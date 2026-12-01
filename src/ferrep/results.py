@@ -2,6 +2,7 @@
 from fractions import Fraction
 from .contracts import validate_protocol
 from .metrics import score
+from .prepared_inputs import validate_proof
 from .storage import ContractError, digest, keys, read, unseal
 
 
@@ -11,23 +12,44 @@ def audit_result(path):
 
 def audit_value(sealed):
     value = unseal(sealed)
-    keys(value, ['schema', 'status', 'kind', 'run_id', 'protocol_id', 'protocol',
-                 'method_id', 'method', 'core', 'environment', 'resources', 'cost',
-                 'selected', 'history', 'test', 'predictions', 'metrics'], 'result')
-    if value['schema'] != 'ferrep.result.v1' or value['status'] != 'complete' or value['kind'] != 'synthetic':
+    prepared = value.get('schema') == 'ferrep.result.v2'
+    fields = ['schema', 'status', 'kind', 'run_id', 'protocol_id', 'protocol',
+              'method_id', 'method', 'core', 'environment', 'resources', 'cost',
+              'selected', 'history', 'test', 'predictions', 'metrics']
+    keys(value, fields + (['preparation'] if prepared else []), 'result')
+    if (value['schema'] not in ('ferrep.result.v1', 'ferrep.result.v2') or value['status'] != 'complete'
+            or value['kind'] != ('prepared_frames' if prepared else 'synthetic')):
         raise ContractError('Expected completed supported result')
     p = validate_protocol(value['protocol'])
+    if prepared != (p['schema'] == 'ferrep.protocol.v2'):
+        raise ContractError('Result/protocol type mismatch')
+    if prepared:
+        proof = validate_proof(value['preparation'])
+        if any(proof[k] != p['preparation'][k] for k in ('cache_id', 'plan_id', 'source_data_id')):
+            raise ContractError('Result preparation identity mismatch')
+        if value['method']['api_version'] != 2:
+            raise ContractError('Wrong prepared adapter API')
     if value['protocol_id'] != digest(p) or value['method_id'] != digest(value['method']):
         raise ContractError('Result identity mismatch')
     if not isinstance(value['test'], list) or not value['test']:
         raise ContractError('Missing test manifest')
     for row in value['test']:
-        keys(row, ['id', 'label', 'group', 'content_sha256'], 'evaluation sample')
+        keys(row, ['id', 'label', 'group', 'content_sha256'] + (['preparation_status'] if prepared else []),
+             'evaluation sample')
+        if prepared:
+            if row['preparation_status'] not in ('prepared', 'rejected'):
+                raise ContractError('Invalid preparation status')
+            if p['preparation']['group_semantics'] == 'actor_movie_unknown' and row['group'] is not None:
+                raise ContractError('Unknown actor/movie identity must stay null')
     if value['test'] != sorted(value['test'], key=lambda r: r['id']) or digest(value['test']) != p['test_set_id']:
         raise ContractError('Test manifest mismatch')
     metrics = score(value['test'], value['predictions'], p['classes'])
     if metrics != value['metrics']:
         raise ContractError('Reported metrics differ from predictions')
+    if prepared:
+        predictions = {r['id']: r['probabilities'] for r in value['predictions']}
+        if any(predictions[r['id']] is not None for r in value['test'] if r['preparation_status'] == 'rejected'):
+            raise ContractError('Preparation rejection was replaced by a model prediction')
     history = value['history']
     if p['mode'] == 'train_eval':
         if [r['epoch'] for r in history] != list(range(1, p['epochs'] + 1)):
@@ -39,7 +61,9 @@ def audit_value(sealed):
     elif history or value['selected'] is not None:
         raise ContractError('Inference-only result contains training selection')
     cost = value['cost']
-    keys(cost, ['scope', 'charged_seconds', 'sessions', 'report_allowance_per_session_seconds'], 'cost')
+    fields = ['scope', 'charged_seconds', 'sessions', 'report_allowance_per_session_seconds']
+    keys(cost, fields + (['preparation_charged_seconds', 'method_charged_seconds', 'cache_verification']
+                         if prepared else []), 'cost')
     if (cost['scope'] != p['cost_scope'] or cost['report_allowance_per_session_seconds'] != 1.0
             or not cost['sessions']):
         raise ContractError('Cost accounting mismatch')
@@ -48,6 +72,12 @@ def audit_value(sealed):
         if type(number) not in (int, float) or not 0 <= number <= p['max_seconds']:
             raise ContractError('Invalid or unclosed cost session')
     total = sum(s['charged_seconds'] for s in cost['sessions'])
+    if prepared:
+        if cost['method_charged_seconds'] != total or cost['preparation_charged_seconds'] != proof['charged_seconds']:
+            raise ContractError('Preparation or method charge mismatch')
+        if cost['cache_verification'] != 'all_index_and_image_hashes_before_and_after_execution':
+            raise ContractError('Missing cache verification policy')
+        total += proof['charged_seconds']
     if total != cost['charged_seconds'] or not 0 <= total < p['max_seconds']:
         raise ContractError('Total cost inconsistent or exceeds budget')
     return value
@@ -63,15 +93,19 @@ def compare(paths):
     compatibility = []
     for other in results[1:]:
         left, right = base['protocol'], other['protocol']
-        differences = [k for k in sorted(left) if left[k] != right[k]]
+        differences = [k for k in sorted(set(left) | set(right)) if left.get(k) != right.get(k)]
         hardware_equal = base['environment'] == other['environment']
+        preparation_equal = (base.get('preparation', {}).get('environment')
+                             == other.get('preparation', {}).get('environment'))
         limits = ('memory.max', 'memory.high', 'memory.swap.max')
         limits_equal = all(base['resources'][k] == other['resources'][k] for k in limits)
+        cost_equal = not differences and hardware_equal and limits_equal and preparation_equal
         compatibility.append(dict(left=base['run_id'], right=other['run_id'],
                                   quality='compatible' if not differences else 'incompatible',
-                                  cost='compatible' if not differences and hardware_equal and limits_equal else 'incompatible',
+                                  cost='compatible' if cost_equal else 'incompatible',
                                   protocol_differences=differences, same_environment=hardware_equal,
-                                  same_resource_limits=limits_equal))
+                                  same_resource_limits=limits_equal,
+                                  same_preparation_environment=preparation_equal))
     quality_ok = all(row['quality'] == 'compatible' for row in compatibility)
     return dict(schema='ferrep.comparison.v1', status='compatible' if quality_ok else 'incompatible',
                 compatibility=compatibility, rows=[dict(method=r['method']['name'], run_id=r['run_id'],
@@ -80,7 +114,8 @@ def compare(paths):
                                                         charged_seconds=r['cost']['charged_seconds']) for r in results],
                 uar_differences_from_first=[r['metrics']['uar'] - base['metrics']['uar'] for r in
                                             results[1:]] if quality_ok else None,
-                notes=['Synthetic results are not scientific FER method benchmarks.',
+                notes=['Respect the declared protocol purpose; synthetic and diagnostic results '
+                       'are not scientific FER method benchmarks.',
                        'Checksums detect inconsistent artifacts; they do not authenticate their author.',
                        'Compatibility describes recorded settings, not proof against training/test leakage by a dishonest adapter.',
                        'Point comparisons only; paired statistical inference is not implemented.'])

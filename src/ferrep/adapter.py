@@ -19,14 +19,14 @@ class AdapterV1(Protocol):
     def load_state_dict(self, state: dict) -> None: ...
 
 
-def load(path, class_name, *, config, classes, seed, mode):
+def load(path, class_name, *, config, classes, seed, mode, api_version=1):
     spec = importlib.util.spec_from_file_location('ferrep_selected_external_adapter', path)
     if spec is None or spec.loader is None:
         raise ContractError('Cannot load adapter')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     cls = getattr(module, class_name)
-    if cls.api_version != 1:
+    if cls.api_version != api_version:
         raise ContractError('Unsupported adapter API')
     model = cls(config=config, classes=list(classes), seed=seed)
     required = ['predict', 'state_dict', 'load_state_dict']

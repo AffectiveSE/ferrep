@@ -9,6 +9,7 @@ import uuid
 from pathlib import Path
 from . import __version__
 from .contracts import bind
+from .prepared_inputs import load_metadata
 from .resources import environment, require_local, snapshot
 from .results import audit_result
 from .storage import ContractError, digest, file_hash, read, seal, unseal, write
@@ -25,24 +26,44 @@ def _session_close(ledger, session, elapsed, state):
     session.update(charged_seconds=elapsed + 1.0, ended_unix=time.time(), state=state)
 
 
-def run(*, manifest_path, protocol_path, adapter_path, adapter_class, name, config,
-        output, resume=False, max_epochs=None):
+def run(*, manifest_path=None, protocol_path, adapter_path, adapter_class, name, config,
+        output, resume=False, max_epochs=None, cache_path=None, api_version=None):
     started = time.monotonic()
     require_local()
     if max_epochs is not None and (type(max_epochs) is not int or max_epochs < 1):
         raise ContractError('max_epochs must be positive')
     protocol = read(protocol_path)
-    manifest = bind(read(manifest_path), protocol)
+    preparation = None
+    if cache_path is not None:
+        if manifest_path is not None:
+            raise ContractError('Choose --cache or --manifest, not both')
+        manifest, preparation = load_metadata(cache_path)
+        manifest = bind(manifest, protocol)
+    else:
+        if manifest_path is None:
+            raise ContractError('A manifest or cache is required')
+        manifest = bind(read(manifest_path), protocol)
+        if manifest['input_kind'] == 'prepared-rgb-frames-v1':
+            raise ContractError('Prepared execution requires --cache')
     if not isinstance(config, dict) or not name:
         raise ContractError('Method name and JSON object configuration required')
     adapter_path = Path(adapter_path).resolve()
     if adapter_path.suffix != '.py' or not adapter_path.is_file():
         raise ContractError('MVP adapter must be a single Python file')
     source = adapter_path.read_bytes()
+    expected_api = 2 if preparation else 1
+    if api_version not in (None, expected_api):
+        raise ContractError('Unsupported input/adapter API')
     method = dict(name=name, adapter_class=adapter_class, source_sha256=file_hash(adapter_path),
-                  config=config, api_version=1)
+                  config=config, api_version=expected_api)
     desired = dict(manifest=manifest, protocol=protocol, method=method, core=core_identity(), environment=environment())
+    if preparation:
+        desired['preparation'] = preparation
     out = Path(output).resolve()
+    if cache_path is not None:
+        cache_root = Path(cache_path).resolve()
+        if out.is_relative_to(cache_root) or cache_root.is_relative_to(out):
+            raise ContractError('Run output must be outside read-only cache')
     out.mkdir(parents=True, exist_ok=True)
     with (out / '.lock').open('a') as lock:
         try:
@@ -79,7 +100,10 @@ def run(*, manifest_path, protocol_path, adapter_path, adapter_class, name, conf
                 if elapsed < 0:
                     raise ContractError('Wall clock moved backwards during interruption')
                 _session_close(ledger, old, elapsed, 'interrupted_downtime_charged')
-        spent = sum(row['charged_seconds'] for row in ledger['sessions'])
+        prep_charge = preparation['charged_seconds'] if preparation else 0.
+        spent = prep_charge + sum(row['charged_seconds'] for row in ledger['sessions'])
+        if preparation:
+            write(out / 'runtime.json', dict(cache_root=str(cache_root)), replace=True)
         session = dict(started_unix=time.time() - (time.monotonic() - started), charged_seconds=None)
         ledger['sessions'].append(session)
         write(out / 'ledger.json', ledger, replace=True)
@@ -108,17 +132,24 @@ def run(*, manifest_path, protocol_path, adapter_path, adapter_class, name, conf
             state = 'budget_exhausted'
         _session_close(ledger, session, elapsed, state)
         write(out / 'ledger.json', ledger, replace=True)
-        charged = sum(s['charged_seconds'] for s in ledger['sessions'])
+        method_charge = sum(s['charged_seconds'] for s in ledger['sessions'])
+        charged = prep_charge + method_charge
         if state == 'complete':
             evaluation = unseal(read(out / 'evaluation.json'))
             if evaluation.pop('job_id') != digest(job):
                 raise ContractError('Wrong evaluation identity')
-            result = dict(schema='ferrep.result.v1', kind='synthetic', status='complete',
+            cost = dict(scope=protocol['cost_scope'], charged_seconds=charged, sessions=ledger['sessions'],
+                        report_allowance_per_session_seconds=1.0)
+            if preparation:
+                cost.update(preparation_charged_seconds=prep_charge, method_charged_seconds=method_charge,
+                            cache_verification='all_index_and_image_hashes_before_and_after_execution')
+            result = dict(schema='ferrep.result.v2' if preparation else 'ferrep.result.v1',
+                          kind='prepared_frames' if preparation else 'synthetic', status='complete',
                           run_id=job['run_id'], protocol=protocol, protocol_id=digest(protocol),
                           method=method, method_id=digest(method), core=job['core'], environment=job['environment'],
-                          resources=snapshot(), cost=dict(scope=protocol['cost_scope'], charged_seconds=charged,
-                                                          sessions=ledger['sessions'],
-                                                          report_allowance_per_session_seconds=1.0), **evaluation)
+                          resources=snapshot(), cost=cost, **evaluation)
+            if preparation:
+                result['preparation'] = preparation
             # Validate before exposing result.json as a completed artifact.
             candidate = out / 'result.candidate.json'
             write(candidate, seal(result), replace=True)

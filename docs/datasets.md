@@ -34,7 +34,7 @@ ferrep validate-dataset output/ravdess/manifest.json --root /new/data/RAVDESS
 ```
 
 `data_id` does not depend on file paths, so moving or rearranging the same files keeps it.
-Raw videos and DFEW archives cannot be used directly by `ferrep run` yet.
+Raw videos and DFEW archives cannot be used directly by `ferrep run`. [Prepare](preparation.md) them first.
 
 ## DFEW
 

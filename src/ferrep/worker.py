@@ -5,8 +5,16 @@ from pathlib import Path
 from . import adapter
 from .contracts import bind, evaluation_rows
 from .metrics import score
+from .prepared_cache import verify_cache
+from .prepared_inputs import load_metadata, runtime_rows
 from .resources import require_local
 from .storage import ContractError, canonical, digest, file_hash, read, seal, unseal, write
+
+
+def check_cache(cache, manifest, preparation):
+    verify_cache(cache, decode_images=False)
+    if load_metadata(cache) != (manifest, preparation):
+        raise ContractError('Prepared cache or recorded cost changed')
 
 
 def execute(out, max_epochs=None):
@@ -15,6 +23,10 @@ def execute(out, max_epochs=None):
     protocol = job['protocol']
     require_local()
     manifest = bind(job['manifest'], protocol)
+    prepared = manifest['input_kind'] == 'prepared-rgb-frames-v1'
+    if prepared:
+        cache = read(out / 'runtime.json')['cache_root']
+        check_cache(cache, manifest, job['preparation'])
     if file_hash(out / 'method.py') != job['method']['source_sha256']:
         raise ContractError('Adapter snapshot changed')
     job_id = digest(job)
@@ -25,7 +37,7 @@ def execute(out, max_epochs=None):
         return
     model = adapter.load(out / 'method.py', job['method']['adapter_class'],
                          config=job['method']['config'], classes=protocol['classes'],
-                         seed=protocol['seed'], mode=protocol['mode'])
+                         seed=protocol['seed'], mode=protocol['mode'], api_version=job['method']['api_version'])
     checkpoint = out / 'checkpoint.json'
     if checkpoint.exists():
         state = unseal(read(checkpoint))
@@ -34,16 +46,27 @@ def execute(out, max_epochs=None):
         model.load_state_dict(state['model'])
     else:
         state = dict(job_id=job_id, next_epoch=0, model=model.state_dict(), best=None, history=[])
-    rows = {split: [r for r in manifest['samples'] if r['split'] == split]
+    inputs = runtime_rows(manifest, cache) if prepared else manifest['samples']
+    rejected = {r['id'] for r in manifest['samples'] if prepared and r['input']['status'] == 'rejected'}
+    rows = {split: [r for r in inputs if r['split'] == split]
             for split in ('train', 'validation', 'test')}
+
+    def predict(selected):
+        usable = [r for r in selected if r['id'] not in rejected]
+        predictions = adapter.predict(model, usable) if usable else []
+        return predictions + [dict(id=r['id'], probabilities=None) for r in selected if r['id'] in rejected]
+
     stop = protocol['epochs']
     if max_epochs is not None:
         stop = min(stop, state['next_epoch'] + max_epochs)
     for index in range(state['next_epoch'], stop):
         write(out / 'progress.json', dict(state='training', epoch=index + 1), replace=True)
-        training = json.loads(canonical([dict(id=r['id'], input=r['input'], label=r['label']) for r in rows['train']]))
+        training = json.loads(canonical([dict(id=r['id'], input=r['input'], label=r['label'])
+                                         for r in rows['train'] if r['id'] not in rejected]))
+        if not training:
+            raise ContractError('No usable training clips')
         model.train_epoch(training, epoch=index + 1)
-        metrics = score(rows['validation'], adapter.predict(model, rows['validation']), protocol['classes'])
+        metrics = score(rows['validation'], predict(rows['validation']), protocol['classes'])
         model_state = json.loads(canonical(model.state_dict()))
         state['history'].append(dict(epoch=index + 1, validation=metrics))
         if state['best'] is None or Fraction(metrics['uar_fraction']) > Fraction(state['best']['uar_fraction']):
@@ -52,14 +75,18 @@ def execute(out, max_epochs=None):
         state['next_epoch'] = index + 1
         write(checkpoint, seal(state), replace=True)
     if state['next_epoch'] < protocol['epochs']:
+        if prepared:
+            check_cache(cache, manifest, job['preparation'])
         write(out / 'progress.json', dict(state='paused', next_epoch=state['next_epoch']), replace=True)
         return
     if protocol['mode'] == 'train_eval':
         model.load_state_dict(state['best']['model'])
     write(out / 'progress.json', dict(state='testing'), replace=True)
-    predictions = adapter.predict(model, rows['test'])
+    predictions = predict(rows['test'])
     metrics = score(rows['test'], predictions, protocol['classes'])
     selected = None if state['best'] is None else {k: v for k, v in state['best'].items() if k != 'model'}
+    if prepared:
+        check_cache(cache, manifest, job['preparation'])
     write(evaluated, seal(dict(job_id=job_id, selected=selected, history=state['history'],
                                test=evaluation_rows(manifest), predictions=sorted(predictions, key=lambda r: r['id']),
                                metrics=metrics)))
