@@ -1,8 +1,11 @@
 """Linux/cgroup v2 memory limits. Validate enforced limits; never relax them."""
+import hashlib
+import importlib.metadata
 import os
 import platform
+import subprocess
 from pathlib import Path
-from .storage import ContractError
+from .storage import ContractError, keys
 
 
 def snapshot():
@@ -24,14 +27,55 @@ def require_local():
     return result
 
 
-def environment():
+def machine_id():
+    return hashlib.sha256(Path('/etc/machine-id').read_bytes()).hexdigest()
+
+
+def require_profile(profile=None):
+    if profile is None:
+        return require_local()
+    from .media import sha256_string
+    keys(profile, ['schema', 'name', 'origin_machine_sha256'], 'resource profile')
+    sha256_string(profile['origin_machine_sha256'])
+    if profile['schema'] != 'ferrep.resources.v1' or profile['name'] != 'remote-gpu-96g':
+        raise ContractError('Unsupported explicit resource profile')
+    if machine_id() == profile['origin_machine_sha256']:
+        raise ContractError('Remote profile forbidden on the originating local host')
+    result = snapshot()
+    if (result['memory.max'] == 'max' or int(result['memory.max']) > 96 * 1024 ** 3
+            or result['memory.high'] == 'max' or int(result['memory.high']) > 80 * 1024 ** 3
+            or result['memory.swap.max'] != '0'):
+        raise ContractError('Remote profile requires MemoryMax<=96GiB, MemoryHigh<=80GiB, swap=0')
+    return result
+
+
+def gpu_environment(profile):
+    device = os.environ.get('CUDA_VISIBLE_DEVICES')
+    if device is None or not device.isdigit():
+        raise ContractError('Select one GPU by numeric CUDA_VISIBLE_DEVICES')
+    process = subprocess.run(['nvidia-smi', '-i', device, '--query-gpu=name,uuid,driver_version,memory.total',
+                              '--format=csv,noheader,nounits'], capture_output=True, text=True)
+    if process.returncode:
+        raise ContractError(f'nvidia-smi failed (exit {process.returncode})')
+    if len(process.stdout.strip().splitlines()) != 1:
+        raise ContractError('Expected exactly one GPU')
+    return dict(device='cuda:0', gpu=process.stdout.strip(), profile=profile['name'],
+                packages={name: importlib.metadata.version(name) for name in ('torch', 'numpy', 'Pillow')},
+                cublas_workspace_config=os.environ.get('CUBLAS_WORKSPACE_CONFIG'))
+
+
+def environment(profile=None):
     cpu = 'unknown'
     for line in Path('/proc/cpuinfo').read_text().splitlines():
         if line.startswith('model name'):
             cpu = line.split(':', 1)[1].strip()
             break
-    return dict(python=platform.python_version(), machine=platform.machine(),
-                system=platform.system(), cpu=cpu, device='cpu',
-                cpu_affinity=sorted(os.sched_getaffinity(0)),
-                thread_environment={k: os.environ.get(k) for k in
-                                    ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS')})
+    result = dict(python=platform.python_version(), machine=platform.machine(),
+                  system=platform.system(), cpu=cpu, device='cpu',
+                  cpu_affinity=sorted(os.sched_getaffinity(0)),
+                  thread_environment={k: os.environ.get(k) for k in
+                                      ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS')})
+    if profile is not None:
+        require_profile(profile)
+        result.update(gpu_environment(profile))
+    return result

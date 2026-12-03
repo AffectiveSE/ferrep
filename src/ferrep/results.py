@@ -27,7 +27,7 @@ def audit_value(sealed):
         proof = validate_proof(value['preparation'])
         if any(proof[k] != p['preparation'][k] for k in ('cache_id', 'plan_id', 'source_data_id')):
             raise ContractError('Result preparation identity mismatch')
-        if value['method']['api_version'] != 2:
+        if value['method']['api_version'] not in (2, 3):
             raise ContractError('Wrong prepared adapter API')
     if value['protocol_id'] != digest(p) or value['method_id'] != digest(value['method']):
         raise ContractError('Result identity mismatch')

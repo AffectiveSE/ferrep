@@ -65,6 +65,31 @@ others, `output.path` is relative to `cache_root`. The adapter must not modify t
 Rejected clips are not passed to the adapter. In validation and test they count as wrong
 predictions.
 
+### Binary state (API 3)
+
+`state_dict` is not practical for neural networks. An adapter with `api_version = 3` saves its state
+to a file in any format:
+
+```python
+def __init__(self, *, config, classes, seed, assets): ...
+def save_state(self, path): ...
+def load_state(self, path): ...
+def state_fingerprint(self): ...  # SHA256 of the current state
+```
+
+The state must contain everything needed to continue the training, e.g. the optimizer and the
+random generators. `predict` must not change it.
+
+`assets` maps names to paths of additional files, such as pretrained weights. They are given in a
+JSON file, `{"weights": {"path": "/data/model.pth", "sha256": "..."}}`:
+
+```bash
+ferrep run ... --api-version 3 --assets assets.json
+```
+
+See the [API 3 example](../examples/api3/README.md). To run on a GPU or on several datasets, see
+[GPU and suites](gpu_suite.md).
+
 An adapter is ordinary Python code and is not isolated. Run only code that you trust.
 
 ## Cost

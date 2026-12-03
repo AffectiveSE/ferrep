@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ferrep"
-version = "0.5.0.dev1"
+version = "0.6.0.dev1"
 description = "Experimental contracts and runner for extensible FER benchmarking"
 readme = "README.md"
 license = {file = "LICENSE"}

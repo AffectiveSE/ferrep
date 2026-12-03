@@ -138,8 +138,38 @@ def handle_run(args):
                      adapter_path=path, adapter_class=class_name, name=args.name,
                      config=read(args.config) if args.config else {}, output=args.output,
                      resume=args.resume, max_epochs=args.max_epochs, cache_path=args.cache,
-                     api_version=args.api_version)
+                     api_version=args.api_version, asset_records=read(args.assets) if args.assets else None,
+                     resource_profile=read(args.resource_profile) if args.resource_profile else None)
     exit_code = 0 if result['status'] in ('complete', 'paused') else 2
+    return result, exit_code
+
+
+def handle_run_suite(args):
+    from .suite import execute
+    if ':' not in args.adapter:
+        raise ContractError('Expected --adapter /path/to/file.py:ClassName')
+    path, class_name = args.adapter.rsplit(':', 1)
+    result = execute(spec_path=args.spec, adapter_path=path, adapter_class=class_name, name=args.name,
+                     config=read(args.config) if args.config else {}, output=args.output,
+                     api_version=args.api_version, asset_records=read(args.assets) if args.assets else None,
+                     resource_profile=read(args.resource_profile) if args.resource_profile else None,
+                     resume=args.resume, max_epochs=args.max_epochs, prior_costs=args.prior_cost)
+    exit_code = 0 if result['status'] in ('complete', 'paused') else 2
+    return result, exit_code
+
+
+def handle_audit_suite(args):
+    from .suite import audit_suite
+    value = audit_suite(args.result)
+    return dict(status='valid', run_id=value['run_id'], cost=value['cost']), 0
+
+
+def handle_compare_suites(args):
+    from .suite import compare_suites
+    result = compare_suites(args.results)
+    if args.output:
+        write(args.output, result)
+    exit_code = 0 if result['status'] == 'compatible' else 2
     return result, exit_code
 
 
@@ -245,8 +275,32 @@ def main(argv=None):
     run.add_argument('--config')
     run.add_argument('--resume', action='store_true')
     run.add_argument('--max-epochs', type=int)
-    run.add_argument('--api-version', type=int, choices=(1, 2))
+    run.add_argument('--api-version', type=int, choices=(1, 2, 3))
+    run.add_argument('--assets', help='JSON file with paths and SHA256 of model files')
+    run.add_argument('--resource-profile', help='JSON resource profile for a GPU server')
     run.set_defaults(handler=handle_run)
+
+    suite = commands.add_parser('run-suite')
+    for argument in ('spec', 'adapter', 'name', 'output'):
+        suite.add_argument('--' + argument, required=True)
+    suite.add_argument('--config')
+    suite.add_argument('--resume', action='store_true')
+    suite.add_argument('--max-epochs', type=int)
+    suite.add_argument('--api-version', type=int, choices=(2, 3), default=3)
+    suite.add_argument('--assets', help='JSON file with paths and SHA256 of model files')
+    suite.add_argument('--resource-profile', help='JSON resource profile for a GPU server')
+    suite.add_argument('--prior-cost', action='append', default=[],
+                       help='Receipt of an earlier method check; its time is charged too')
+    suite.set_defaults(handler=handle_run_suite)
+
+    suite_check = commands.add_parser('audit-suite')
+    suite_check.add_argument('result')
+    suite_check.set_defaults(handler=handle_audit_suite)
+
+    suite_comparison = commands.add_parser('compare-suites')
+    suite_comparison.add_argument('results', nargs='+')
+    suite_comparison.add_argument('--output')
+    suite_comparison.set_defaults(handler=handle_compare_suites)
 
     check = commands.add_parser('audit')
     check.add_argument('result')

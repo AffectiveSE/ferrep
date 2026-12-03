@@ -8,9 +8,10 @@ import time
 import uuid
 from pathlib import Path
 from . import __version__
+from .binary_state import assets
 from .contracts import bind
 from .prepared_inputs import load_metadata
-from .resources import environment, require_local, snapshot
+from .resources import environment, require_profile, snapshot
 from .results import audit_result
 from .storage import ContractError, digest, file_hash, read, seal, unseal, write
 
@@ -27,9 +28,10 @@ def _session_close(ledger, session, elapsed, state):
 
 
 def run(*, manifest_path=None, protocol_path, adapter_path, adapter_class, name, config,
-        output, resume=False, max_epochs=None, cache_path=None, api_version=None):
+        output, resume=False, max_epochs=None, cache_path=None, api_version=None,
+        asset_records=None, resource_profile=None, wall_limit=None):
     started = time.monotonic()
-    require_local()
+    require_profile(resource_profile)
     if max_epochs is not None and (type(max_epochs) is not int or max_epochs < 1):
         raise ContractError('max_epochs must be positive')
     protocol = read(protocol_path)
@@ -51,12 +53,20 @@ def run(*, manifest_path=None, protocol_path, adapter_path, adapter_class, name,
     if adapter_path.suffix != '.py' or not adapter_path.is_file():
         raise ContractError('MVP adapter must be a single Python file')
     source = adapter_path.read_bytes()
-    expected_api = 2 if preparation else 1
-    if api_version not in (None, expected_api):
+    api_version = api_version or (2 if preparation else 1)
+    if api_version not in ((2, 3) if preparation else (1,)):
         raise ContractError('Unsupported input/adapter API')
+    if asset_records and api_version != 3:
+        raise ContractError('Assets require API 3')
+    asset_identity, asset_paths = assets(asset_records or {})
     method = dict(name=name, adapter_class=adapter_class, source_sha256=file_hash(adapter_path),
-                  config=config, api_version=expected_api)
-    desired = dict(manifest=manifest, protocol=protocol, method=method, core=core_identity(), environment=environment())
+                  config=config, api_version=api_version)
+    if api_version == 3:
+        method['assets'] = asset_identity
+    desired = dict(manifest=manifest, protocol=protocol, method=method, core=core_identity(),
+                   environment=environment(resource_profile))
+    if resource_profile is not None:
+        desired['resource_profile'] = resource_profile
     if preparation:
         desired['preparation'] = preparation
     out = Path(output).resolve()
@@ -103,11 +113,15 @@ def run(*, manifest_path=None, protocol_path, adapter_path, adapter_class, name,
         prep_charge = preparation['charged_seconds'] if preparation else 0.
         spent = prep_charge + sum(row['charged_seconds'] for row in ledger['sessions'])
         if preparation:
-            write(out / 'runtime.json', dict(cache_root=str(cache_root)), replace=True)
+            write(out / 'runtime.json', dict(cache_root=str(cache_root), assets=asset_paths), replace=True)
         session = dict(started_unix=time.time() - (time.monotonic() - started), charged_seconds=None)
         ledger['sessions'].append(session)
         write(out / 'ledger.json', ledger, replace=True)
         remaining = protocol['max_seconds'] - spent - (time.monotonic() - started) - 1.0
+        if wall_limit is not None:
+            if type(wall_limit) not in (int, float) or wall_limit <= 0:
+                raise ContractError('Positive enclosing budget required')
+            remaining = min(remaining, wall_limit - (time.monotonic() - started) - 1.0)
         state = 'budget_exhausted'
         if remaining > 0:
             command = [sys.executable, '-m', 'ferrep', '_worker', str(out)]

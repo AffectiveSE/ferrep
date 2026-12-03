@@ -25,7 +25,7 @@ source ~/.venvs/ferrep/bin/activate
 pip install .
 ```
 
-Runs and data preparation require a memory limit of 1 GiB without swap.
+By default, runs and data preparation require a memory limit of 1 GiB without swap.
 `scripts/run_bounded.sh` runs a command with these limits. If it cannot find `ferrep`, use the
 full path to the command.
 
@@ -38,6 +38,7 @@ For a real dataset:
 1. [Import the dataset](docs/datasets.md).
 2. [Prepare the images](docs/preparation.md).
 3. [Run a method and compare the results](docs/prepared_models.md).
+4. Optionally, [use a GPU or run a method on several datasets](docs/gpu_suite.md).
 
 ## Tests
 

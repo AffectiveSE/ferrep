@@ -7,7 +7,7 @@ from .contracts import validate_manifest
 from .frame_backend import clip_key, image_info, source_id
 from .media import fingerprint, media_path, sha256_string
 from .preparation import validate_plan, validate_receipt
-from .resources import require_local
+from .resources import require_profile
 from .storage import ContractError, digest, file_hash, integer, keys, read, unseal
 
 
@@ -121,8 +121,8 @@ def verify_indices(root, manifest, plan, *, allow_partial=False, deadline=None, 
     return infos
 
 
-def verify_cache(output, *, decode_images=True):
-    require_local()
+def verify_cache(output, *, decode_images=True, resource_profile=None):
+    require_profile(resource_profile)
     started = time.monotonic()
     root = Path(output).resolve(strict=True)
     job = unseal(read(media_path(root, 'job.json')))

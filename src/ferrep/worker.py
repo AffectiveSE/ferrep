@@ -2,31 +2,38 @@
 import json
 from fractions import Fraction
 from pathlib import Path
-from . import adapter
+from . import adapter, binary_state
 from .contracts import bind, evaluation_rows
 from .metrics import score
 from .prepared_cache import verify_cache
 from .prepared_inputs import load_metadata, runtime_rows
-from .resources import require_local
+from .resources import require_profile
 from .storage import ContractError, canonical, digest, file_hash, read, seal, unseal, write
 
 
-def check_cache(cache, manifest, preparation):
-    verify_cache(cache, decode_images=False)
+def check_cache(cache, manifest, preparation, resource_profile):
+    verify_cache(cache, decode_images=False, resource_profile=resource_profile)
     if load_metadata(cache) != (manifest, preparation):
         raise ContractError('Prepared cache or recorded cost changed')
+
+
+def check_assets(paths, expected):
+    actual, _ = binary_state.assets({k: dict(path=v, sha256=expected[k]['sha256']) for k, v in paths.items()})
+    if actual != expected:
+        raise ContractError('Model assets changed')
 
 
 def execute(out, max_epochs=None):
     out = Path(out)
     job = unseal(read(out / 'job.json'))
     protocol = job['protocol']
-    require_local()
+    resource_profile = job.get('resource_profile')
+    require_profile(resource_profile)
     manifest = bind(job['manifest'], protocol)
     prepared = manifest['input_kind'] == 'prepared-rgb-frames-v1'
     if prepared:
         cache = read(out / 'runtime.json')['cache_root']
-        check_cache(cache, manifest, job['preparation'])
+        check_cache(cache, manifest, job['preparation'], resource_profile)
     if file_hash(out / 'method.py') != job['method']['source_sha256']:
         raise ContractError('Adapter snapshot changed')
     job_id = digest(job)
@@ -35,17 +42,39 @@ def execute(out, max_epochs=None):
         if unseal(read(evaluated))['job_id'] != job_id:
             raise ContractError('Evaluation identity mismatch')
         return
+    binary = job['method']['api_version'] == 3
+    asset_paths = read(out / 'runtime.json')['assets'] if binary else {}
+
+    def check_inputs():
+        if prepared:
+            check_cache(cache, manifest, job['preparation'], resource_profile)
+        if binary:
+            check_assets(asset_paths, job['method']['assets'])
+
+    if binary:
+        check_assets(asset_paths, job['method']['assets'])
     model = adapter.load(out / 'method.py', job['method']['adapter_class'],
                          config=job['method']['config'], classes=protocol['classes'],
-                         seed=protocol['seed'], mode=protocol['mode'], api_version=job['method']['api_version'])
+                         seed=protocol['seed'], mode=protocol['mode'], api_version=job['method']['api_version'],
+                         assets=asset_paths)
+
+    def restore(value):
+        if binary:
+            binary_state.load(model, out, value)
+        else:
+            model.load_state_dict(value)
+
+    def capture():
+        return binary_state.save(model, out) if binary else json.loads(canonical(model.state_dict()))
+
     checkpoint = out / 'checkpoint.json'
     if checkpoint.exists():
         state = unseal(read(checkpoint))
         if state['job_id'] != job_id:
             raise ContractError('Checkpoint identity mismatch')
-        model.load_state_dict(state['model'])
+        restore(state['model'])
     else:
-        state = dict(job_id=job_id, next_epoch=0, model=model.state_dict(), best=None, history=[])
+        state = dict(job_id=job_id, next_epoch=0, model=None if binary else model.state_dict(), best=None, history=[])
     inputs = runtime_rows(manifest, cache) if prepared else manifest['samples']
     rejected = {r['id'] for r in manifest['samples'] if prepared and r['input']['status'] == 'rejected'}
     rows = {split: [r for r in inputs if r['split'] == split]
@@ -67,26 +96,26 @@ def execute(out, max_epochs=None):
             raise ContractError('No usable training clips')
         model.train_epoch(training, epoch=index + 1)
         metrics = score(rows['validation'], predict(rows['validation']), protocol['classes'])
-        model_state = json.loads(canonical(model.state_dict()))
+        model_state = capture()
         state['history'].append(dict(epoch=index + 1, validation=metrics))
         if state['best'] is None or Fraction(metrics['uar_fraction']) > Fraction(state['best']['uar_fraction']):
             state['best'] = dict(epoch=index + 1, uar_fraction=metrics['uar_fraction'], model=model_state)
         state['model'] = model_state
         state['next_epoch'] = index + 1
         write(checkpoint, seal(state), replace=True)
+        if binary:
+            binary_state.prune(out, [state['model'], state['best']['model']])
     if state['next_epoch'] < protocol['epochs']:
-        if prepared:
-            check_cache(cache, manifest, job['preparation'])
+        check_inputs()
         write(out / 'progress.json', dict(state='paused', next_epoch=state['next_epoch']), replace=True)
         return
     if protocol['mode'] == 'train_eval':
-        model.load_state_dict(state['best']['model'])
+        restore(state['best']['model'])
     write(out / 'progress.json', dict(state='testing'), replace=True)
     predictions = predict(rows['test'])
     metrics = score(rows['test'], predictions, protocol['classes'])
     selected = None if state['best'] is None else {k: v for k, v in state['best'].items() if k != 'model'}
-    if prepared:
-        check_cache(cache, manifest, job['preparation'])
+    check_inputs()
     write(evaluated, seal(dict(job_id=job_id, selected=selected, history=state['history'],
                                test=evaluation_rows(manifest), predictions=sorted(predictions, key=lambda r: r['id']),
                                metrics=metrics)))
