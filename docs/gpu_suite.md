@@ -35,6 +35,11 @@ systemd-run --user --wait --pipe --collect --same-dir \
 The GPU model, the driver and the package versions are saved in the result. A run can be resumed
 only in the same environment.
 
+If `nvidia-smi` fails, its message is shown and the method is not started. Exit code 18 usually means that
+the NVIDIA driver and library have different versions.
+
+[FAN](../integrations/fan/README.md) is an example of a complete GPU method.
+
 ## Suites
 
 A suite runs one method on several datasets within one time limit. Describe it in a JSON file.
@@ -65,6 +70,7 @@ ferrep compare-suites output/other-suite/result.json output/method-suite/result.
 after N epochs on the first unfinished dataset.
 
 The cost includes the preparation of every dataset and all launches of the method. If the method
-was checked before the run, add the receipt of the check with `--prior-cost`.
+was checked before the run, add the receipts of all checks with `--prior-cost`. The last check must have
+passed on the same version of FERrep and in the same environment. Earlier ones only add their cost.
 
 The result contains separate metrics for each dataset. They are not averaged.

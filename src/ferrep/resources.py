@@ -53,10 +53,21 @@ def gpu_environment(profile):
     device = os.environ.get('CUDA_VISIBLE_DEVICES')
     if device is None or not device.isdigit():
         raise ContractError('Select one GPU by numeric CUDA_VISIBLE_DEVICES')
-    process = subprocess.run(['nvidia-smi', '-i', device, '--query-gpu=name,uuid,driver_version,memory.total',
-                              '--format=csv,noheader,nounits'], capture_output=True, text=True)
+    command = ['nvidia-smi', '-i', device, '--query-gpu=name,uuid,driver_version,memory.total',
+               '--format=csv,noheader,nounits']
+    try:
+        process = subprocess.run(command, capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ContractError(f'nvidia-smi could not complete: {error}') from error
     if process.returncode:
-        raise ContractError(f'nvidia-smi failed (exit {process.returncode})')
+        details = '; '.join(f'{name}: {text.strip()[:4096]}' for name, text in
+                            (('stdout', process.stdout), ('stderr', process.stderr)) if text.strip())
+        hint = ''
+        if process.returncode == 18:
+            hint = (' Possible NVIDIA driver/NVML library version mismatch; '
+                    'verify the server driver installation.')
+        raise ContractError(f'nvidia-smi failed (exit {process.returncode}). '
+                            f'{details or "No diagnostic output."}{hint}')
     if len(process.stdout.strip().splitlines()) != 1:
         raise ContractError('Expected exactly one GPU')
     return dict(device='cuda:0', gpu=process.stdout.strip(), profile=profile['name'],

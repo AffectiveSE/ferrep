@@ -40,6 +40,8 @@ For a real dataset:
 3. [Run a method and compare the results](docs/prepared_models.md).
 4. Optionally, [use a GPU or run a method on several datasets](docs/gpu_suite.md).
 
+Formats, identifiers and rules for comparing results are described in [contracts](docs/contracts.md).
+
 ## Tests
 
 ```bash
@@ -48,5 +50,5 @@ bash scripts/run_bounded.sh python3 -m unittest discover -s tests/core -v
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The face alignment is adapted from
+MIT, see [LICENSE](LICENSE). The face alignment and the FAN adapter are based on
 [Emotion-FAN](LICENSES/Emotion-FAN.txt).

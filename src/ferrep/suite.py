@@ -234,7 +234,9 @@ def validate_checks(checks, method, core, env):
     for check in checks:
         keys(check, ['schema', 'status', 'method_source_sha256', 'assets', 'core', 'environment',
                      'charged_seconds', 'details'], 'method check')
-        if check['schema'] != 'ferrep.method-check.v1' or check['status'] not in ('PASS', 'FAIL'):
+        startup = check['schema'] == 'ferrep.method-startup-failure.v1'
+        if ((not startup and check['schema'] != 'ferrep.method-check.v1')
+                or check['status'] not in ('PASS', 'FAIL')):
             raise ContractError('Unclosed method check')
         finite_seconds(check['charged_seconds'])
         if check['method_source_sha256'] != method['source_sha256'] or check['assets'] != method.get('assets', {}):
@@ -243,13 +245,19 @@ def validate_checks(checks, method, core, env):
         sha256_string(check['core']['source_sha256'])
         if not isinstance(check['core']['version'], str) or not check['core']['version']:
             raise ContractError('Invalid check core version')
-        if not isinstance(check['environment'], dict) or not check['environment']:
+        if startup:
+            details = check['details']
+            if (check['status'] != 'FAIL' or check['environment'] is not None or not isinstance(details, dict)
+                    or details.get('phase') not in ('assets', 'environment')
+                    or details.get('model_loaded') is not False):
+                raise ContractError('Invalid pre-model startup failure')
+        elif not isinstance(check['environment'], dict) or not check['environment']:
             raise ContractError('Missing method check environment')
         if digest(check) in seen:
             raise ContractError('Duplicate method check')
         seen.add(digest(check))
     # Earlier checks add only their cost; the last one must match the current run.
-    if checks and checks[-1]['status'] != 'PASS':
+    if checks and (checks[-1]['schema'] != 'ferrep.method-check.v1' or checks[-1]['status'] != 'PASS'):
         raise ContractError('Last method check must pass')
     if checks and (checks[-1]['core'] != core or checks[-1]['environment'] != env):
         raise ContractError('Last method check identity mismatch')

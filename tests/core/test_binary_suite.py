@@ -182,6 +182,26 @@ class BinarySuiteTests(unittest.TestCase):
         self.assertEqual(result['cost']['sessions'][0]['charged_seconds'], 3.)
         self.assertEqual(len(result['checks']), 1)
 
+    def test_startup_failure_before_success_is_retained_in_suite_cost(self):
+        failed = dict(schema='ferrep.method-startup-failure.v1', status='FAIL',
+                      method_source_sha256=file_hash(self.adapter),
+                      assets={}, core=dict(version='old', source_sha256='1' * 64), environment=None, charged_seconds=2.,
+                      details=dict(phase='environment', model_loaded=False))
+        passed = dict(schema='ferrep.method-check.v1', status='PASS', method_source_sha256=file_hash(self.adapter),
+                      assets={}, core=core_identity(), environment=environment(), charged_seconds=3., details={})
+        historical = dict(passed, core=dict(version='old', source_sha256='1' * 64), charged_seconds=8.)
+        paths = [self.root / 'failed.json', self.root / 'historical.json', self.root / 'passed.json']
+        for path, value in zip(paths, [failed, historical, passed]):
+            write(path, seal(value))
+        self.assertEqual(self.suite(prior_costs=paths, max_epochs=1)['status'], 'paused')
+        with self.assertRaisesRegex(ContractError, 'identity'):
+            self.suite(prior_costs=paths[1:], resume=True)
+        self.assertEqual(self.suite(prior_costs=paths, resume=True)['status'], 'complete')
+        value = audit_suite(self.root / 'a/result.json')
+        self.assertEqual([s['charged_seconds'] for s in value['cost']['sessions'][:3]], [2., 8., 3.])
+        self.assertEqual(value['checks'][1], historical)
+        self.assertIsNone(value['checks'][0]['environment'])
+
     def test_enclosing_budget_terminates_slow_child(self):
         self.adapter.write_text(BINARY.replace('self.epoch=epoch', '__import__("time").sleep(5); self.epoch=epoch'))
         spec = read(self.spec)
