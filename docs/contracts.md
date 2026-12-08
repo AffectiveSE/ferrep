@@ -14,7 +14,10 @@ rejected. Files that record results also contain their own SHA256 (`artifact_sha
 | `ferrep.preparation-plan.v1`, `ferrep.preparation-receipt.v1` | data preparation and its cost |
 | `ferrep.protocol.v1`, `ferrep.result.v1` | run on synthetic data |
 | `ferrep.protocol.v2`, `ferrep.result.v2` | run on prepared data |
+| `ferrep.protocol.v3`, `ferrep.result.v3` | as above, with a common [evaluation policy](evaluation_calibration.md) |
 | `ferrep.suite-spec.v1`, `ferrep.suite-result.v1` | run on several datasets |
+| `ferrep.suite-spec.v2`, `ferrep.suite-result.v2` | as above, for v3 protocols |
+| `ferrep.calibration.v1` | measured time of one epoch |
 | `ferrep.method-check.v1`, `ferrep.method-startup-failure.v1` | check of a method before a run |
 
 ## Datasets
@@ -29,6 +32,8 @@ cannot occur in two splits. If the persons are unknown, `group` is `null`.
 |---|---|
 | `data_id` | samples, labels and splits, but not file paths |
 | `protocol_id` | data and evaluation rules |
+| `evaluation_id` | as `protocol_id`, without the number of epochs (v3 protocols) |
+| `recipe_id` | number of epochs and `method_id` (v3 protocols) |
 | `method_id` | name, class, source, configuration, API version and assets of the method |
 | `run_id` | random, different for each run |
 | `core` | version and source of FERrep |
@@ -68,7 +73,8 @@ the first one is used.
 `audit` recalculates the metrics from the saved predictions and checks the identifiers, the epoch
 selection and the cost. It does not run the method.
 
-`compare` compares the quality only if the protocols are the same. The cost also requires the same
+`compare` compares the quality only if the protocols are the same. Only v3 protocols may have
+different numbers of epochs. The cost also requires the same
 environment and memory limits. For incompatible results the exit code is 2.
 
 The hashes detect changed files. They do not prove who created a result or that an adapter did not

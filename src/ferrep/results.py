@@ -1,6 +1,6 @@
 """Reference auditing and comparison require only JSON."""
 from fractions import Fraction
-from .contracts import validate_protocol
+from .contracts import evaluation_identity, recipe_identity, validate_protocol
 from .metrics import score
 from .prepared_inputs import validate_proof
 from .storage import ContractError, digest, keys, read, unseal
@@ -12,17 +12,27 @@ def audit_result(path):
 
 def audit_value(sealed):
     value = unseal(sealed)
-    prepared = value.get('schema') == 'ferrep.result.v2'
+    separated = value.get('schema') == 'ferrep.result.v3'
+    prepared = separated or value.get('schema') == 'ferrep.result.v2'
     fields = ['schema', 'status', 'kind', 'run_id', 'protocol_id', 'protocol',
               'method_id', 'method', 'core', 'environment', 'resources', 'cost',
               'selected', 'history', 'test', 'predictions', 'metrics']
-    keys(value, fields + (['preparation'] if prepared else []), 'result')
-    if (value['schema'] not in ('ferrep.result.v1', 'ferrep.result.v2') or value['status'] != 'complete'
-            or value['kind'] != ('prepared_frames' if prepared else 'synthetic')):
+    if prepared:
+        fields += ['preparation']
+    if separated:
+        fields += ['evaluation_id', 'recipe', 'recipe_id']
+    keys(value, fields, 'result')
+    if (value['schema'] not in ('ferrep.result.v1', 'ferrep.result.v2', 'ferrep.result.v3')
+            or value['status'] != 'complete' or value['kind'] != ('prepared_frames' if prepared else 'synthetic')):
         raise ContractError('Expected completed supported result')
     p = validate_protocol(value['protocol'])
-    if prepared != (p['schema'] == 'ferrep.protocol.v2'):
+    if (prepared != (p['schema'] in ('ferrep.protocol.v2', 'ferrep.protocol.v3'))
+            or separated != (p['schema'] == 'ferrep.protocol.v3')):
         raise ContractError('Result/protocol type mismatch')
+    if separated and (value['evaluation_id'] != digest(evaluation_identity(p))
+                      or value['recipe'] != recipe_identity(p, value['method'])
+                      or value['recipe_id'] != digest(value['recipe'])):
+        raise ContractError('Evaluation/recipe identity mismatch')
     if prepared:
         proof = validate_proof(value['preparation'])
         if any(proof[k] != p['preparation'][k] for k in ('cache_id', 'plan_id', 'source_data_id')):
@@ -92,7 +102,7 @@ def compare(paths):
     base = results[0]
     compatibility = []
     for other in results[1:]:
-        left, right = base['protocol'], other['protocol']
+        left, right = evaluation_identity(base['protocol']), evaluation_identity(other['protocol'])
         differences = [k for k in sorted(set(left) | set(right)) if left.get(k) != right.get(k)]
         hardware_equal = base['environment'] == other['environment']
         preparation_equal = (base.get('preparation', {}).get('environment')
@@ -111,7 +121,9 @@ def compare(paths):
                 compatibility=compatibility, rows=[dict(method=r['method']['name'], run_id=r['run_id'],
                                                         protocol_id=r['protocol_id'], method_id=r['method_id'],
                                                         metrics=r['metrics'],
-                                                        charged_seconds=r['cost']['charged_seconds']) for r in results],
+                                                        charged_seconds=r['cost']['charged_seconds'], epochs=r['protocol']['epochs'],
+                                                        evaluation_id=r.get('evaluation_id'),
+                                                        recipe_id=r.get('recipe_id')) for r in results],
                 uar_differences_from_first=[r['metrics']['uar'] - base['metrics']['uar'] for r in
                                             results[1:]] if quality_ok else None,
                 notes=['Respect the declared protocol purpose; synthetic and diagnostic results '

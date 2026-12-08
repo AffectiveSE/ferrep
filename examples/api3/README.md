@@ -14,5 +14,8 @@ The script trains the adapter on two generated images. It checks that a model lo
 saved state gives the same result as training without a break. A correct run prints
 `"status": "PASS"`.
 
+The dictionary returned by `train_epoch` describes the completed epoch. It is needed only for
+[calibration](../../docs/evaluation_calibration.md).
+
 To use the adapter on a prepared dataset, add
 `--adapter examples/api3/linear_rgb.py:LinearRGB --api-version 3` to `ferrep run`.

@@ -62,6 +62,10 @@ class LinearRGB:
             self.weights -= np.float32(self.rate) * gradient[:, None] * x[None, :]
             self.updates += 1
         self.epochs = epoch
+        return dict(schema='ferrep.workload.v1', optimizer_updates=len(samples), input_presentations=len(samples),
+                    sample_unit='clip', unique_training_clips=len({r['id'] for r in samples}),
+                    dropped_presentations=0, microbatch=1, accumulation=1, precision='FP32',
+                    sampler_complete=True)
 
     def predict(self, samples):
         result = []

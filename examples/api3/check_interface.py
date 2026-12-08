@@ -6,6 +6,7 @@ from pathlib import Path
 from PIL import Image
 from ferrep.adapter import load, predict
 from ferrep.binary_state import save, load as restore
+from ferrep.calibration import validate_workload
 from ferrep.resources import require_profile
 from ferrep.storage import file_hash
 
@@ -36,7 +37,7 @@ def main():
                         mode='train_eval', api_version=3, assets={})
         first = model()
         initial = first.state_fingerprint()
-        first.train_epoch(rows, epoch=1)
+        workload = validate_workload(first.train_epoch(rows, epoch=1), len(rows))
         if first.state_fingerprint() == initial:
             raise AssertionError('Training did not change model')
         checkpoint = save(first, root)
@@ -50,7 +51,7 @@ def main():
             raise AssertionError('Resume changed state or predictions')
         value = dict(status='PASS', purpose='api3_interface_diagnostic',
                      exact_epoch_resume=True, state_changed=True,
-                     prediction_state_unchanged=True, state_sha256=expected,
+                     prediction_state_unchanged=True, workload=workload, state_sha256=expected,
                      quality_metrics_computed=False, test_data_used=False, validation_data_used=False)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open('x') as stream:

@@ -82,11 +82,17 @@ def evaluation_rows(manifest):
 
 
 def validate_protocol(value):
-    prepared = isinstance(value, dict) and value.get('schema') == 'ferrep.protocol.v2'
+    separated = isinstance(value, dict) and value.get('schema') == 'ferrep.protocol.v3'
+    prepared = separated or isinstance(value, dict) and value.get('schema') == 'ferrep.protocol.v2'
     fields = ['schema', 'data_id', 'test_set_id', 'classes', 'mode', 'seed',
               'epochs', 'max_seconds', 'selection', 'evaluator', 'cost_scope']
-    keys(value, fields + (['preparation', 'purpose'] if prepared else []), 'protocol')
-    if value['schema'] not in ('ferrep.protocol.v1', 'ferrep.protocol.v2') or value['evaluator'] != EVALUATOR:
+    if prepared:
+        fields += ['preparation', 'purpose']
+    if separated:
+        fields += ['evaluation_policy']
+    keys(value, fields, 'protocol')
+    if (value['schema'] not in ('ferrep.protocol.v1', 'ferrep.protocol.v2', 'ferrep.protocol.v3')
+            or value['evaluator'] != EVALUATOR):
         raise ContractError('Unsupported protocol/evaluator version')
     if value['mode'] not in ('train_eval', 'inference_only'):
         raise ContractError('Unsupported evaluation mode')
@@ -108,6 +114,8 @@ def validate_protocol(value):
             raise ContractError('Unsupported grouping semantics')
         if value['purpose'] not in ('diagnostic', 'benchmark'):
             raise ContractError('Declare run purpose')
+    if separated:
+        validate_evaluation_policy(value['evaluation_policy'])
     classes = value['classes']
     if (not isinstance(classes, list) or len(classes) < 2
             or any(not isinstance(c, str) or not c for c in classes)
@@ -126,7 +134,7 @@ def bind(manifest, protocol):
         raise ContractError('Use a verified prepared cache for model execution; raw media is not a model input')
     validate_protocol(protocol)
     prepared = manifest['input_kind'] == 'prepared-rgb-frames-v1'
-    if prepared != (protocol['schema'] == 'ferrep.protocol.v2'):
+    if prepared != (protocol['schema'] in ('ferrep.protocol.v2', 'ferrep.protocol.v3')):
         raise ContractError('Input/protocol version mismatch')
     if prepared and protocol['preparation'] != {k: manifest[k] for k in PREPARATION_KEYS}:
         raise ContractError('Protocol preparation mismatch')
@@ -137,15 +145,21 @@ def bind(manifest, protocol):
     return manifest
 
 
-def make_protocol(manifest, *, mode='train_eval', seed=41, epochs=3, max_seconds=60, purpose='diagnostic'):
+def make_protocol(manifest, *, mode='train_eval', seed=41, epochs=3, max_seconds=60, purpose='diagnostic',
+                  evaluation_policy=None):
     manifest = validate_manifest(manifest)
     if manifest['input_kind'] == 'prepared-rgb-frames-v1':
-        return validate_protocol(dict(schema='ferrep.protocol.v2', data_id=digest(manifest),
-                                      test_set_id=digest(evaluation_rows(manifest)), classes=manifest['classes'],
-                                      mode=mode, seed=seed, epochs=epochs, max_seconds=max_seconds,
-                                      selection='max_validation_uar_first_tie', evaluator=EVALUATOR,
-                                      cost_scope='recorded_source_preparation_plus_method_execution', purpose=purpose,
-                                      preparation={k: manifest[k] for k in PREPARATION_KEYS}))
+        protocol = dict(schema='ferrep.protocol.v2', data_id=digest(manifest),
+                        test_set_id=digest(evaluation_rows(manifest)), classes=manifest['classes'],
+                        mode=mode, seed=seed, epochs=epochs, max_seconds=max_seconds,
+                        selection='max_validation_uar_first_tie', evaluator=EVALUATOR,
+                        cost_scope='recorded_source_preparation_plus_method_execution', purpose=purpose,
+                        preparation={k: manifest[k] for k in PREPARATION_KEYS})
+        if evaluation_policy is not None:
+            protocol.update(schema='ferrep.protocol.v3', evaluation_policy=evaluation_policy)
+        return validate_protocol(protocol)
+    if evaluation_policy is not None:
+        raise ContractError('Evaluation policy requires prepared inputs')
     if manifest['input_kind'] != 'synthetic-vector-v1':
         raise ContractError('Raw video needs a preparation/execution protocol; synthetic cost scope cannot be reused')
     return validate_protocol(dict(schema='ferrep.protocol.v1', data_id=digest(manifest),
@@ -153,3 +167,28 @@ def make_protocol(manifest, *, mode='train_eval', seed=41, epochs=3, max_seconds
                                   seed=seed, epochs=epochs, max_seconds=max_seconds,
                                   selection='max_validation_uar_first_tie', evaluator=EVALUATOR,
                                   cost_scope='local_synthetic_inputs_to_result'))
+
+
+def validate_evaluation_policy(value):
+    """Rules shared by methods which may have different numbers of epochs."""
+    keys(value, ['schema', 'study_sha256', 'transform_policy_sha256', 'budget_policy_sha256',
+                 'recipe_policy', 'rejection_policy'], 'evaluation policy')
+    if (value['schema'] != 'ferrep.evaluation-policy.v1'
+            or value['recipe_policy'] != 'prespecified_method_specific_training'
+            or value['rejection_policy'] != 'retain_in_denominator'):
+        raise ContractError('Unsupported evaluation policy')
+    for key in ('study_sha256', 'transform_policy_sha256', 'budget_policy_sha256'):
+        sha256_string(value[key])
+    return value
+
+
+def evaluation_identity(protocol):
+    """Protocol without the number of epochs if it has an evaluation policy."""
+    validate_protocol(protocol)
+    if protocol['schema'] != 'ferrep.protocol.v3':
+        return protocol
+    return {k: v for k, v in protocol.items() if k != 'epochs'}
+
+
+def recipe_identity(protocol, method):
+    return dict(schema='ferrep.training-recipe.v1', epochs=protocol['epochs'], method=method)

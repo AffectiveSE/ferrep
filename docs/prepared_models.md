@@ -88,7 +88,8 @@ ferrep run ... --api-version 3 --assets assets.json
 ```
 
 See the [API 3 example](../examples/api3/README.md). To run on a GPU or on several datasets, see
-[GPU and suites](gpu_suite.md).
+[GPU and suites](gpu_suite.md). To compare methods with different numbers of epochs or to measure
+the time of an epoch, see [evaluation policy and calibration](evaluation_calibration.md).
 
 An adapter is ordinary Python code and is not isolated. Run only code that you trust.
 

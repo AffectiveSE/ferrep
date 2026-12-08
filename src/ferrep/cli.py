@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from .contracts import bind, dataset_id, make_protocol, validate_manifest
 from .results import audit_result, compare
-from .storage import ContractError, digest, read, seal, write
+from .storage import ContractError, digest, read, seal, unseal, write
 
 
 def progress(done, total):
@@ -122,7 +122,8 @@ def handle_plan_prepared_run(args):
         raise ContractError('Write protocol outside read-only cache')
     manifest, proof = load_metadata(args.cache)
     protocol = make_protocol(manifest, mode=args.mode, epochs=args.epochs, seed=args.seed,
-                             max_seconds=args.max_seconds, purpose=args.purpose)
+                             max_seconds=args.max_seconds, purpose=args.purpose,
+                             evaluation_policy=read(args.evaluation_policy) if args.evaluation_policy else None)
     write(args.output, protocol)
     result = dict(status='protocol_created', protocol_id=digest(protocol), output=args.output,
                   charged_preparation_seconds=proof['charged_seconds'], image_bytes_verified=False)
@@ -153,9 +154,37 @@ def handle_run_suite(args):
                      config=read(args.config) if args.config else {}, output=args.output,
                      api_version=args.api_version, asset_records=read(args.assets) if args.assets else None,
                      resource_profile=read(args.resource_profile) if args.resource_profile else None,
-                     resume=args.resume, max_epochs=args.max_epochs, prior_costs=args.prior_cost)
+                     resume=args.resume, max_epochs=args.max_epochs, prior_costs=args.prior_cost,
+                     prior_calibrations=args.prior_calibration)
     exit_code = 0 if result['status'] in ('complete', 'paused') else 2
     return result, exit_code
+
+
+def handle_calibrate(args):
+    from .calibration import execute
+    if ':' not in args.adapter:
+        raise ContractError('Expected --adapter /path/to/file.py:ClassName')
+    path, class_name = args.adapter.rsplit(':', 1)
+    result = execute(cache_path=args.cache, protocol_path=args.protocol, adapter_path=path,
+                     adapter_class=class_name, name=args.name, config=read(args.config) if args.config else {},
+                     output=args.output, api_version=args.api_version,
+                     asset_records=read(args.assets) if args.assets else None,
+                     resource_profile=read(args.resource_profile) if args.resource_profile else None,
+                     max_seconds=args.max_seconds, resume=args.resume)
+    exit_code = 0 if result['status'] == 'complete' else 2
+    return result, exit_code
+
+
+def handle_audit_calibration(args):
+    from .calibration import audit_receipt
+    value = audit_receipt(unseal(read(args.receipt)))
+    return dict(status='valid', calibration_status=value['status'], charged_seconds=value['charged_seconds']), 0
+
+
+def handle_calibrate_worker(args):
+    from .calibration import worker
+    worker(args.output)
+    return dict(status='worker_finished'), 0
 
 
 def handle_audit_suite(args):
@@ -264,6 +293,7 @@ def main(argv=None):
     plan_run.add_argument('--seed', type=int, default=20261103)
     plan_run.add_argument('--max-seconds', type=int, default=86400)
     plan_run.add_argument('--purpose', choices=('diagnostic', 'benchmark'), default='diagnostic')
+    plan_run.add_argument('--evaluation-policy', help='JSON evaluation policy; creates a v3 protocol')
     plan_run.set_defaults(handler=handle_plan_prepared_run)
 
     run = commands.add_parser('run')
@@ -291,7 +321,28 @@ def main(argv=None):
     suite.add_argument('--resource-profile', help='JSON resource profile for a GPU server')
     suite.add_argument('--prior-cost', action='append', default=[],
                        help='Receipt of an earlier method check; its time is charged too')
+    suite.add_argument('--prior-calibration', action='append', default=[],
+                       help='Calibration receipt; its time is charged too')
     suite.set_defaults(handler=handle_run_suite)
+
+    calibration = commands.add_parser('calibrate', help='Time one training epoch and validation, without the test')
+    for argument in ('cache', 'protocol', 'adapter', 'name', 'output'):
+        calibration.add_argument('--' + argument, required=True)
+    calibration.add_argument('--config')
+    calibration.add_argument('--assets', help='JSON file with paths and SHA256 of model files')
+    calibration.add_argument('--resource-profile', help='JSON resource profile for a GPU server')
+    calibration.add_argument('--api-version', type=int, choices=(2, 3), default=3)
+    calibration.add_argument('--max-seconds', type=int, default=3600)
+    calibration.add_argument('--resume', action='store_true', help='Repeat a failed calibration from the beginning')
+    calibration.set_defaults(handler=handle_calibrate)
+
+    calibration_check = commands.add_parser('audit-calibration')
+    calibration_check.add_argument('receipt')
+    calibration_check.set_defaults(handler=handle_audit_calibration)
+
+    calibrate_worker = commands.add_parser('_calibrate-worker', help=argparse.SUPPRESS)
+    calibrate_worker.add_argument('output')
+    calibrate_worker.set_defaults(handler=handle_calibrate_worker)
 
     suite_check = commands.add_parser('audit-suite')
     suite_check.add_argument('result')

@@ -9,7 +9,7 @@ import uuid
 from pathlib import Path
 from . import __version__
 from .binary_state import assets
-from .contracts import bind
+from .contracts import bind, evaluation_identity, recipe_identity
 from .prepared_inputs import load_metadata
 from .resources import environment, require_profile, snapshot
 from .results import audit_result
@@ -164,6 +164,10 @@ def run(*, manifest_path=None, protocol_path, adapter_path, adapter_class, name,
                           resources=snapshot(), cost=cost, **evaluation)
             if preparation:
                 result['preparation'] = preparation
+            if protocol['schema'] == 'ferrep.protocol.v3':
+                recipe = recipe_identity(protocol, method)
+                result.update(schema='ferrep.result.v3', evaluation_id=digest(evaluation_identity(protocol)),
+                              recipe=recipe, recipe_id=digest(recipe))
             # Validate before exposing result.json as a completed artifact.
             candidate = out / 'result.candidate.json'
             write(candidate, seal(result), replace=True)

@@ -328,6 +328,15 @@ class FANAdapter:
             self.optimizer.zero_grad(set_to_none=True)
         self.epoch = epoch
         self.model.eval()
+        used = order[:len(order) // self.batch * self.batch]
+        return dict(schema='ferrep.workload.v1', optimizer_updates=len(used) // self.batch, input_presentations=len(used),
+                    sample_unit='three-frame-triple', unique_training_clips=len({triples[i][0] for i in used}),
+                    dropped_presentations=len(order) - len(used), microbatch=self.batch, accumulation=1, precision='FP32',
+                    sampler_complete=self.diagnostic is None)
+
+    def synchronize(self):
+        if self.device.type == 'cuda':
+            torch.cuda.synchronize(self.device)
 
     def predict(self, samples):
         self.model.eval()
