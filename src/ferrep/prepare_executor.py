@@ -65,8 +65,23 @@ def run_clip(command, *, timeout, log, password=None):
         process.wait()
 
 
+def probe_details(out, infos, deadline):
+    detectors = {}
+    stored_bytes = 0
+    for info in infos:
+        tick(deadline)
+        for frame in unseal(read(out / info['token']['path']))['frames']:
+            detectors[frame['detector']] = detectors.get(frame['detector'], 0) + 1
+            if frame['output'] is not None:
+                stored_bytes += frame['output']['bytes']
+    return dict(source_frames=sum(i['source_frames'] for i in infos), usable_frames=sum(i['frames'] for i in infos),
+                stored_image_bytes=stored_bytes, detector_frame_counts=detectors,
+                clip_indices=[i['token'] for i in infos])
+
+
 def prepare(*, manifest_path, plan_path, root, output, import_receipt, previous_imports=(),
-            ffmpeg=None, ffprobe=None, detectors=None, password=None, max_seconds=84600, max_clips=None, resume=False):
+            ffmpeg=None, ffprobe=None, detectors=None, password=None, max_seconds=84600, max_clips=None, resume=False,
+            selected_ids=None):
     started = time.monotonic()
     require_local()
     integer(max_seconds, 1, 'max seconds')
@@ -74,6 +89,13 @@ def prepare(*, manifest_path, plan_path, root, output, import_receipt, previous_
         integer(max_clips, 1, 'max clips')
     manifest = validate_manifest(read(manifest_path))
     plan = validate_plan(read(plan_path), manifest)
+    if selected_ids is not None:
+        training = {r['id'] for r in manifest['samples'] if r['split'] == 'train'}
+        if (not isinstance(selected_ids, list) or not selected_ids
+                or any(not isinstance(i, str) for i in selected_ids)
+                or len(set(selected_ids)) != len(selected_ids) or not set(selected_ids) <= training):
+            raise ContractError('Probe IDs must be unique, known training clips from the full manifest')
+        selected_ids = sorted(selected_ids)
     if plan != make_plan(manifest, ffmpeg=ffmpeg, ffprobe=ffprobe, detectors=detectors):
         raise ContractError('Expected exact current preparation plan, tools and dependencies')
     initial = imported_attempts(manifest, import_receipt, previous_imports)
@@ -99,6 +121,8 @@ def prepare(*, manifest_path, plan_path, root, output, import_receipt, previous_
             if {k: job[k] for k in desired} != desired:
                 raise ContractError('Resume requires identical preparation identity and budget')
             if (out / 'cache.json').exists():
+                if selected_ids is not None:
+                    raise ContractError('Cannot probe an already complete cache')
                 report = verify_cache(out)
                 report.update(status='reused_verified_cache', actual_reuse_seconds=time.monotonic() - started)
                 write(out / 'reuse' / f'{uuid.uuid4().hex}.json', report)
@@ -121,6 +145,8 @@ def prepare(*, manifest_path, plan_path, root, output, import_receipt, previous_
         spent = sum(a['elapsed_seconds'] for a in initial + ledger['sessions'])
         session = dict(id=uuid.uuid4().hex, status='running', state='running', elapsed_seconds=None,
                        started_unix=time.time() - (time.monotonic() - started))
+        if selected_ids is not None:
+            session['selected_training_ids'] = selected_ids
         ledger['sessions'].append(session)
         write(out / 'ledger.json', ledger, replace=True)
         deadline = started + max_seconds - spent - 1.
@@ -128,6 +154,7 @@ def prepare(*, manifest_path, plan_path, root, output, import_receipt, previous_
         error = None
         infos = []
         completed_this_launch = 0
+        details = {}
         try:
             tick(deadline)
             command = [sys.executable, '-m', 'ferrep', 'validate-dataset', str(Path(manifest_path).resolve()),
@@ -138,7 +165,7 @@ def prepare(*, manifest_path, plan_path, root, output, import_receipt, previous_
                 done = {i['sample']['id'] for i in infos}
                 for row in manifest['samples']:
                     tick(deadline)
-                    if row['id'] in done:
+                    if row['id'] in done or selected_ids is not None and row['id'] not in selected_ids:
                         continue
                     if max_clips is not None and completed_this_launch >= max_clips:
                         break
@@ -156,11 +183,13 @@ def prepare(*, manifest_path, plan_path, root, output, import_receipt, previous_
                                                       total=len(manifest['samples']), last_clip=row['id'],
                                                       elapsed_this_launch=time.monotonic() - started), replace=True)
                     print(f'PREPARED {len(done)}/{len(manifest["samples"])} {row["id"]}', flush=True)
-            if len(done) == len(manifest['samples']):
+            if selected_ids is None and len(done) == len(manifest['samples']):
                 infos = verify_indices(out, manifest, plan, deadline=deadline)
                 state = 'complete'
             else:
                 state = 'paused'
+            if selected_ids is not None:
+                details = probe_details(out, [i for i in infos if i['sample']['id'] in selected_ids], deadline)
             tick(deadline)
         except (TimeoutError, subprocess.TimeoutExpired):
             state = 'budget_exhausted'
@@ -188,5 +217,13 @@ def prepare(*, manifest_path, plan_path, root, output, import_receipt, previous_
         result = dict(status=state, completed_clips=len(infos), total_clips=len(manifest['samples']),
                       completed_this_launch=completed_this_launch, charged_seconds=spent + elapsed,
                       resources=snapshot(), error=error, model_execution_performed=False)
+        if selected_ids is not None:
+            selected_complete = state == 'paused' and len(details['clip_indices']) == len(selected_ids)
+            path = out / 'probes' / (session['id'] + '.json')
+            write(path, seal(dict(schema='ferrep.preparation-probe.v1', source_data_id=dataset_id(manifest),
+                                  plan_id=digest(plan), selected_training_ids=selected_ids,
+                                  selected_complete=selected_complete, complete_cache=False,
+                                  session_id=session['id'], **details, **result)))
+            result.update(selected_complete=selected_complete, probe=str(path))
         write(out / 'status.json', result, replace=True)
         return result

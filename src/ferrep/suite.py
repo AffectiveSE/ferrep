@@ -193,6 +193,9 @@ def audit_suite(path):
 
 def audit_suite_value(sealed):
     value = unseal(sealed)
+    if value.get('schema') == 'ferrep.suite-result.v3':
+        from .phased_suite import audit_result
+        return audit_result(value)
     separated = value.get('schema') == 'ferrep.suite-result.v2'
     fields = ['schema', 'status', 'run_id', 'protocol', 'protocol_id', 'method', 'method_id', 'core',
               'environment', 'resources', 'cost', 'results', 'checks']

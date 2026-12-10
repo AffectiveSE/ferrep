@@ -160,3 +160,11 @@ def runtime_rows(manifest, cache):
                               index_sha256=data['index_sha256'], frames=data['frames'])
         result.append(dict(row, input=descriptor))
     return result
+
+
+def coverage(manifest, split):
+    rows = [r for r in manifest['samples'] if r['split'] == split]
+    usable = [r for r in rows if r['input']['status'] == 'prepared']
+    return dict(total=len(rows), usable=len(usable), rejected=len(rows) - len(usable),
+                usable_frames=sum(r['input']['frames'] for r in usable),
+                ids_sha256=digest(sorted(r['id'] for r in usable)))

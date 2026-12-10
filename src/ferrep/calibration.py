@@ -13,7 +13,7 @@ from . import adapter, binary_state
 from .contracts import bind, evaluation_identity, validate_protocol
 from .media import sha256_string
 from .preparation import finite_seconds
-from .prepared_inputs import load_metadata, runtime_rows
+from .prepared_inputs import coverage, load_metadata, runtime_rows
 from .resources import environment, require_profile, snapshot
 from .runner import core_identity
 from .storage import ContractError, digest, file_hash, integer, keys, read, seal, unseal, write
@@ -86,12 +86,12 @@ def audit_receipt(value):
         if sum(m['timings'].values()) > value['sessions'][-1]['charged_seconds']:
             raise ContractError('Calibration timings exceed charged time')
         keys(m['coverage'], ['train', 'validation'], 'calibration coverage')
-        for coverage in m['coverage'].values():
-            keys(coverage, ['total', 'usable', 'rejected', 'usable_frames', 'ids_sha256'], 'coverage')
+        for counts in m['coverage'].values():
+            keys(counts, ['total', 'usable', 'rejected', 'usable_frames', 'ids_sha256'], 'coverage')
             for k in ('total', 'usable', 'rejected', 'usable_frames'):
-                integer(coverage[k], 0, k)
-            sha256_string(coverage['ids_sha256'])
-            if coverage['total'] != coverage['usable'] + coverage['rejected']:
+                integer(counts[k], 0, k)
+            sha256_string(counts['ids_sha256'])
+            if counts['total'] != counts['usable'] + counts['rejected']:
                 raise ContractError('Coverage mismatch')
         validate_workload(m['workload'], m['coverage']['train']['usable'])
     elif m is not None:
@@ -296,15 +296,9 @@ def worker(output):
     # The test split is never passed to the method.
     filtered = dict(manifest, samples=[r for r in manifest['samples'] if r['split'] != 'test'])
     inputs = runtime_rows(filtered, cache)
-    coverage = {}
-    rows = {}
-    for split in ('train', 'validation'):
-        original = [r for r in filtered['samples'] if r['split'] == split]
-        usable = {r['id'] for r in original if r['input']['status'] == 'prepared'}
-        rows[split] = [r for r in inputs if r['id'] in usable]
-        coverage[split] = dict(total=len(original), usable=len(usable), rejected=len(original) - len(usable),
-                               usable_frames=sum(r['input']['frames'] for r in original if r['id'] in usable),
-                               ids_sha256=digest(sorted(usable)))
+    prepared = {r['id'] for r in filtered['samples'] if r['input']['status'] == 'prepared'}
+    rows = {split: [r for r in inputs if r['split'] == split and r['id'] in prepared]
+            for split in ('train', 'validation')}
     if not rows['train'] or not rows['validation']:
         raise ContractError('Usable train and validation clips required')
     training = [dict(id=r['id'], input=r['input'], label=r['label']) for r in rows['train']]
@@ -346,6 +340,7 @@ def worker(output):
         return hashlib.sha256(identity).hexdigest() if isinstance(identity, bytes) else identity
 
     measurement = dict(job_id=digest(job), attempt_id=runtime['attempt_id'], timings=timings, workload=workload,
-                       coverage=coverage, initial_state=token(initial), trained_state=token(trained),
+                       coverage={split: coverage(manifest, split) for split in rows},
+                       initial_state=token(initial), trained_state=token(trained),
                        checkpoint_roundtrip=True, quality_metrics_computed=False, test_data_used=False)
     write(out / ('measurement-' + runtime['attempt_id'] + '.json'), seal(measurement))

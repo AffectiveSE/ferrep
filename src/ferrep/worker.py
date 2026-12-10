@@ -1,10 +1,12 @@
 """Selected adapter execution in a supervised subprocess."""
 import json
+import time
 from fractions import Fraction
 from pathlib import Path
 from . import adapter, binary_state
 from .contracts import bind, evaluation_rows
 from .metrics import score
+from .phases import authorize_test, training_selection
 from .prepared_cache import verify_cache
 from .prepared_inputs import load_metadata, runtime_rows
 from .resources import require_profile
@@ -23,10 +25,14 @@ def check_assets(paths, expected):
         raise ContractError('Model assets changed')
 
 
-def execute(out, max_epochs=None):
+def execute(out, max_epochs=None, phase='all', test_gate=None, epoch_seconds=None, phase_seconds=None):
+    started = time.monotonic()
     out = Path(out)
     job = unseal(read(out / 'job.json'))
     protocol = job['protocol']
+    if ('execution_policy' in job) != (phase != 'all'):
+        raise ContractError('Execution phase differs from frozen job')
+    authorized = authorize_test(out, test_gate) if phase == 'test' else None
     resource_profile = job.get('resource_profile')
     require_profile(resource_profile)
     manifest = bind(job['manifest'], protocol)
@@ -72,10 +78,15 @@ def execute(out, max_epochs=None):
         state = unseal(read(checkpoint))
         if state['job_id'] != job_id:
             raise ContractError('Checkpoint identity mismatch')
-        restore(state['model'])
+        if phase != 'test':
+            restore(state['model'])
     else:
         state = dict(job_id=job_id, next_epoch=0, model=None if binary else model.state_dict(), best=None, history=[])
-    inputs = runtime_rows(manifest, cache) if prepared else manifest['samples']
+    visible = manifest
+    if phase != 'all':
+        visible = dict(manifest, samples=[r for r in manifest['samples']
+                                          if (r['split'] == 'test') == (phase == 'test')])
+    inputs = runtime_rows(visible, cache) if prepared else visible['samples']
     rejected = {r['id'] for r in manifest['samples'] if prepared and r['input']['status'] == 'rejected'}
     rows = {split: [r for r in inputs if r['split'] == split]
             for split in ('train', 'validation', 'test')}
@@ -86,9 +97,19 @@ def execute(out, max_epochs=None):
         return predictions + [dict(id=r['id'], probabilities=None) for r in selected if r['id'] in rejected]
 
     stop = protocol['epochs']
+    if phase == 'test':
+        if training_selection(job, state, file_hash(checkpoint)) != authorized:
+            raise ContractError('Test checkpoint differs from barrier')
+        stop = state['next_epoch']
     if max_epochs is not None:
         stop = min(stop, state['next_epoch'] + max_epochs)
     for index in range(state['next_epoch'], stop):
+        if phase == 'train' and epoch_seconds is not None:
+            available = phase_seconds - (time.monotonic() - started)
+            if (protocol['epochs'] - index) * epoch_seconds >= available:
+                write(out / 'progress.json', dict(state='budget_exhausted', next_epoch=state['next_epoch']),
+                      replace=True)
+                return
         write(out / 'progress.json', dict(state='training', epoch=index + 1), replace=True)
         training = json.loads(canonical([dict(id=r['id'], input=r['input'], label=r['label'])
                                          for r in rows['train'] if r['id'] not in rejected]))
@@ -108,6 +129,15 @@ def execute(out, max_epochs=None):
     if state['next_epoch'] < protocol['epochs']:
         check_inputs()
         write(out / 'progress.json', dict(state='paused', next_epoch=state['next_epoch']), replace=True)
+        return
+    if phase == 'train':
+        check_inputs()
+        selection = training_selection(job, state, file_hash(checkpoint))
+        if not (out / 'selection.json').exists():
+            write(out / 'selection.json', seal(selection))
+        elif unseal(read(out / 'selection.json')) != selection:
+            raise ContractError('Selection changed')
+        write(out / 'progress.json', dict(state='training_complete'), replace=True)
         return
     if protocol['mode'] == 'train_eval':
         restore(state['best']['model'])

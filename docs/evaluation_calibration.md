@@ -77,3 +77,5 @@ ferrep run-suite ... --prior-calibration output/ravdess-calibration/receipt.json
 
 The method, its configuration, the version of FERrep and the environment must be the same as during the
 calibration.
+
+FERrep can also [choose the numbers of epochs](phased_benchmark.md) from the calibrations.

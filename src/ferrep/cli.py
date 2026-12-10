@@ -99,7 +99,8 @@ def handle_prepare(args):
                      import_receipt=args.import_receipt, previous_imports=args.prior_import_attempt,
                      ffmpeg=args.ffmpeg, ffprobe=args.ffprobe, detectors=args.detectors,
                      password=read_password(args.password_file) if dfew else None,
-                     max_seconds=args.max_seconds, max_clips=args.max_clips, resume=args.resume)
+                     max_seconds=args.max_seconds, max_clips=args.max_clips, resume=args.resume,
+                     selected_ids=read(args.selected_ids) if args.selected_ids else None)
     exit_code = 0 if result['status'] in ('complete', 'paused', 'reused_verified_cache') else 2
     return result, exit_code
 
@@ -187,6 +188,36 @@ def handle_calibrate_worker(args):
     return dict(status='worker_finished'), 0
 
 
+def handle_allocate_budget(args):
+    from .allocation import create
+    result = create(spec_path=args.spec, bounds_path=args.bounds, calibration_paths=args.calibration,
+                    check_paths=args.check, output=args.output,
+                    resource_profile=read(args.resource_profile) if args.resource_profile else None)
+    exit_code = 0 if result['status'] == 'feasible' else 2
+    return result, exit_code
+
+
+def handle_audit_allocation(args):
+    from .allocation import audit
+    value = audit(unseal(read(args.allocation)))
+    return dict(status='valid', decision=value['decision']), 0
+
+
+def handle_run_phased_suite(args):
+    from .phased_suite import execute
+    if ':' not in args.adapter:
+        raise ContractError('Expected --adapter /path/to/file.py:ClassName')
+    path, class_name = args.adapter.rsplit(':', 1)
+    result = execute(spec_path=args.spec, allocation_path=args.allocation, adapter_path=path,
+                     adapter_class=class_name, name=args.name, config=read(args.config) if args.config else {},
+                     output=args.output, api_version=args.api_version,
+                     asset_records=read(args.assets) if args.assets else None,
+                     resource_profile=read(args.resource_profile) if args.resource_profile else None,
+                     resume=args.resume, max_epochs=args.max_epochs)
+    exit_code = 0 if result['status'] in ('complete', 'paused') else 2
+    return result, exit_code
+
+
 def handle_audit_suite(args):
     from .suite import audit_suite
     value = audit_suite(args.result)
@@ -219,7 +250,8 @@ def handle_compare(args):
 
 def handle_worker(args):
     from .worker import execute
-    execute(args.output, args.max_epochs)
+    execute(args.output, args.max_epochs, phase=args.phase, test_gate=args.test_gate,
+            epoch_seconds=args.epoch_seconds, phase_seconds=args.phase_seconds)
     return dict(status='worker_finished'), 0
 
 
@@ -268,6 +300,7 @@ def main(argv=None):
     prepare.add_argument('--password-file', help='DFEW password file; otherwise read password interactively')
     prepare.add_argument('--max-seconds', type=int, default=84600)
     prepare.add_argument('--max-clips', type=int, help='Pause after this many newly prepared clips')
+    prepare.add_argument('--selected-ids', help='JSON list of training clips to prepare as a probe')
     prepare.add_argument('--resume', action='store_true')
     prepare.set_defaults(handler=handle_prepare)
 
@@ -344,6 +377,29 @@ def main(argv=None):
     calibrate_worker.add_argument('output')
     calibrate_worker.set_defaults(handler=handle_calibrate_worker)
 
+    allocation = commands.add_parser('allocate-budget', help='Choose the numbers of epochs from the measured costs')
+    for argument in ('spec', 'bounds', 'output'):
+        allocation.add_argument('--' + argument, required=True)
+    allocation.add_argument('--calibration', action='append', required=True)
+    allocation.add_argument('--check', action='append', required=True)
+    allocation.add_argument('--resource-profile', help='JSON resource profile for a GPU server')
+    allocation.set_defaults(handler=handle_allocate_budget)
+
+    allocation_check = commands.add_parser('audit-allocation')
+    allocation_check.add_argument('allocation')
+    allocation_check.set_defaults(handler=handle_audit_allocation)
+
+    phased = commands.add_parser('run-phased-suite', help='Train on all datasets before the first test')
+    for argument in ('spec', 'allocation', 'adapter', 'name', 'output'):
+        phased.add_argument('--' + argument, required=True)
+    phased.add_argument('--config')
+    phased.add_argument('--resume', action='store_true')
+    phased.add_argument('--max-epochs', type=int)
+    phased.add_argument('--api-version', type=int, choices=(2, 3), default=3)
+    phased.add_argument('--assets', help='JSON file with paths and SHA256 of model files')
+    phased.add_argument('--resource-profile', help='JSON resource profile for a GPU server')
+    phased.set_defaults(handler=handle_run_phased_suite)
+
     suite_check = commands.add_parser('audit-suite')
     suite_check.add_argument('result')
     suite_check.set_defaults(handler=handle_audit_suite)
@@ -365,6 +421,10 @@ def main(argv=None):
     worker = commands.add_parser('_worker', help=argparse.SUPPRESS)
     worker.add_argument('output')
     worker.add_argument('--max-epochs', type=int)
+    worker.add_argument('--phase', choices=('all', 'train', 'test'), default='all')
+    worker.add_argument('--test-gate')
+    worker.add_argument('--epoch-seconds', type=float)
+    worker.add_argument('--phase-seconds', type=float)
     worker.set_defaults(handler=handle_worker)
 
     args = parser.parse_args(argv)

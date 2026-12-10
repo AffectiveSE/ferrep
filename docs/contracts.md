@@ -18,6 +18,9 @@ rejected. Files that record results also contain their own SHA256 (`artifact_sha
 | `ferrep.suite-spec.v1`, `ferrep.suite-result.v1` | run on several datasets |
 | `ferrep.suite-spec.v2`, `ferrep.suite-result.v2` | as above, for v3 protocols |
 | `ferrep.calibration.v1` | measured time of one epoch |
+| `ferrep.allocation.v1` | [numbers of epochs](phased_benchmark.md) that fit in the time limit |
+| `ferrep.suite-result.v3` | suite trained on all datasets before the first test |
+| `ferrep.preparation-probe.v1` | preparation of selected clips |
 | `ferrep.method-check.v1`, `ferrep.method-startup-failure.v1` | check of a method before a run |
 
 ## Datasets

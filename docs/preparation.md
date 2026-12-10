@@ -41,6 +41,20 @@ default. If an earlier import failed, add its status file with `--prior-import-a
 Finished clips are verified and kept. If the process was killed, the time until the resume is
 also charged. A resume with a different dataset, plan, budget or environment is refused.
 
+## Probe
+
+To estimate the preparation time, prepare a few training clips first. `ids.json` is a JSON list of
+their identifiers:
+
+```bash
+bash scripts/run_bounded.sh ferrep prepare ... --selected-ids ids.json
+```
+
+The report in `probes/` contains the number of frames, the size of the images and the detectors used.
+It is finished if `selected_complete` is true. To prepare the remaining clips, run the same command
+with `--resume` and without `--selected-ids`. The prepared clips are reused and the time of the
+probe is charged.
+
 ## Cache
 
 - `clips/`: one directory per clip with images and `index.json`, which lists every source frame.

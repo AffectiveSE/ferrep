@@ -113,6 +113,44 @@ class CacheTests(unittest.TestCase):
         self.assertEqual(result['charged_preparation_seconds'], resumed['charged_preparation_seconds'])
         self.assertEqual(before, (self.out / 'receipt.json').read_bytes())
 
+    def test_selected_training_probe_retains_full_manifest_and_commits(self):
+        selected = ['train-1', 'train-0']
+        result = self.execute(selected_ids=selected, max_clips=1)
+        self.assertEqual(result['status'], 'paused')
+        self.assertFalse(result['selected_complete'])
+        self.assertFalse((self.out / 'cache.json').exists())
+        self.assertEqual(unseal(read(self.out / 'job.json'))['manifest'], self.manifest)
+        result = self.execute(selected_ids=selected, resume=True)
+        probe = unseal(read(result['probe']))
+        self.assertTrue(probe['selected_complete'])
+        self.assertFalse(probe['complete_cache'])
+        self.assertEqual(probe['source_frames'], 2)
+        self.assertEqual(probe['detector_frame_counts'], {'provided_alignment': 2})
+        saved = {p: p.read_bytes() for p in (self.out / 'clips').rglob('*') if p.is_file()}
+        self.assertEqual(self.execute(resume=True)['status'], 'complete')
+        for path, data in saved.items():
+            self.assertEqual(path.read_bytes(), data)
+        self.assertEqual(len(read(self.out / 'receipt.json')['attempts']), 4)  # import + two probes + completion
+        other = self.folder / 'continuous'
+        self.execute(output=other)
+        self.assertEqual(verify_cache(self.out)['cache_id'], verify_cache(other)['cache_id'])
+
+    def test_probe_rejects_test_unknown_duplicate_and_empty_ids_before_work(self):
+        for ids in ([], ['test-0'], ['validation-0'], ['missing'], ['train-0', 'train-0']):
+            with self.assertRaisesRegex(ContractError, 'training clips'):
+                self.execute(selected_ids=ids)
+        self.assertFalse(self.out.exists())
+
+    def test_probe_failure_retains_charge_and_resumes_same_selection(self):
+        with patch('ferrep.prepare_executor.run_clip', side_effect=ContractError('failed decoder')):
+            result = self.execute(selected_ids=['train-0'])
+        self.assertEqual(result['status'], 'failed')
+        self.assertFalse(result['selected_complete'])
+        result = self.execute(selected_ids=['train-0'], resume=True)
+        self.assertTrue(result['selected_complete'])
+        self.execute(resume=True)
+        self.assertEqual(read(self.out / 'receipt.json')['attempts'][1]['status'], 'failed')
+
     def test_corruption_and_symlink_are_not_reused(self):
         self.execute()
         path = next((self.out / 'clips').rglob('*.jpg'))

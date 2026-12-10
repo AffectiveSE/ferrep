@@ -10,6 +10,7 @@ from pathlib import Path
 from . import __version__
 from .binary_state import assets
 from .contracts import bind, evaluation_identity, recipe_identity
+from .preparation import finite_seconds
 from .prepared_inputs import load_metadata
 from .resources import environment, require_profile, snapshot
 from .results import audit_result
@@ -29,9 +30,11 @@ def _session_close(ledger, session, elapsed, state):
 
 def run(*, manifest_path=None, protocol_path, adapter_path, adapter_class, name, config,
         output, resume=False, max_epochs=None, cache_path=None, api_version=None,
-        asset_records=None, resource_profile=None, wall_limit=None):
+        asset_records=None, resource_profile=None, wall_limit=None, phase='all', test_gate=None, epoch_seconds=None):
     started = time.monotonic()
     require_profile(resource_profile)
+    if phase not in ('all', 'train', 'test'):
+        raise ContractError('Unsupported execution phase')
     if max_epochs is not None and (type(max_epochs) is not int or max_epochs < 1):
         raise ContractError('max_epochs must be positive')
     protocol = read(protocol_path)
@@ -69,6 +72,10 @@ def run(*, manifest_path=None, protocol_path, adapter_path, adapter_class, name,
         desired['resource_profile'] = resource_profile
     if preparation:
         desired['preparation'] = preparation
+    if phase != 'all':
+        if protocol['schema'] != 'ferrep.protocol.v3' or protocol['mode'] != 'train_eval':
+            raise ContractError('Phased execution requires v3 train_eval')
+        desired['execution_policy'] = 'all_training_before_test_v1'
     out = Path(output).resolve()
     if cache_path is not None:
         cache_root = Path(cache_path).resolve()
@@ -88,6 +95,8 @@ def run(*, manifest_path=None, protocol_path, adapter_path, adapter_class, name,
             if {k: job[k] for k in desired} != desired:
                 raise ContractError(
                     'Resume requires identical dataset, protocol, adapter, config, core and environment')
+            if ('execution_policy' in job) != (phase != 'all'):
+                raise ContractError('Cannot bypass phased execution')
             if file_hash(out / 'method.py') != method['source_sha256']:
                 raise ContractError('Stored adapter source changed')
             if (out / 'result.json').exists():
@@ -127,11 +136,23 @@ def run(*, manifest_path=None, protocol_path, adapter_path, adapter_class, name,
             command = [sys.executable, '-m', 'ferrep', '_worker', str(out)]
             if max_epochs is not None:
                 command += ['--max-epochs', str(max_epochs)]
+            if phase != 'all':
+                command += ['--phase', phase]
+            if test_gate is not None:
+                command += ['--test-gate', str(Path(test_gate).resolve())]
+            if epoch_seconds is not None:
+                finite_seconds(epoch_seconds)
+                command += ['--epoch-seconds', str(epoch_seconds), '--phase-seconds', str(remaining)]
             with (out / 'worker.log').open('ab') as log:
                 process = subprocess.Popen(command, stdout=log, stderr=log, start_new_session=True)
                 try:
                     code = process.wait(timeout=remaining)
                     state = 'failed' if code else ('complete' if (out / 'evaluation.json').exists() else 'paused')
+                    if not code and phase == 'train':
+                        if read(out / 'progress.json')['state'] == 'budget_exhausted':
+                            state = 'budget_exhausted'
+                        elif (out / 'selection.json').exists():
+                            state = 'training_complete'
                 except subprocess.TimeoutExpired:
                     os.killpg(process.pid, signal.SIGKILL)
                     process.wait()
