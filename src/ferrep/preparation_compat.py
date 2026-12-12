@@ -4,8 +4,8 @@ import hashlib
 from pathlib import Path
 from .storage import ContractError
 
-LEGACY_CORE = 'd72e9c64364a0cc3a47b8dabbf81c29d0afeb0549815ffd5d5d76466c75928a1'  # 0.8.0
-LEGACY_CORES = (LEGACY_CORE,)
+LEGACY_CORE = 'd72e9c64364a0cc3a47b8dabbf81c29d0afeb0549815ffd5d5d76466c75928a1'
+LEGACY_CORES = (LEGACY_CORE, '7e381b89364cff0b004b293814b5343ef115a6f5972a6b6cefa72429b9f134ec')  # 0.8.0, 0.8.1
 # Sources which affect the prepared images.
 PIXEL_SOURCE_HASHES = {
     'frame_backend.py': '1779c742bbecc27134ba8f7e0e606da0d5f39de7b5fc9f0708e6702122119a03',
@@ -22,7 +22,7 @@ def assert_pixel_compatibility():
     folder = Path(__file__).parent
     for name, expected in PIXEL_SOURCE_HASHES.items():
         content = (folder / name).read_bytes()
-        if name in ('frame_backend.py', 'dfew.py'):
+        if name in ('frame_backend.py', 'dfew.py', 'media.py'):
             # The memory check does not affect the images.
             content = content.replace(b'require_preparation', b'require_local')
         if hashlib.sha256(content).hexdigest() != expected:

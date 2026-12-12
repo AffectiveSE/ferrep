@@ -1,13 +1,16 @@
-"""Tests of the preparation memory profile and of plans from version 0.8.0."""
+"""Tests of the preparation memory profile and of plans from versions 0.8.0 and 0.8.1."""
 import copy
+import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 from ferrep import __version__, resources
-from ferrep.preparation_compat import LEGACY_CORE, assert_pixel_compatibility, check_execution_plan
-from ferrep.storage import ContractError, read, write
+from ferrep.preparation_compat import LEGACY_CORE, LEGACY_CORES, assert_pixel_compatibility, check_execution_plan
+from ferrep.storage import ContractError, file_hash, read, write
 import test_prepared_cache as cache_fixtures
 
 PROFILE = dict(schema='ferrep.resources.v1', name='remote-preparation-32g', origin_machine_sha256='1' * 64)
@@ -56,13 +59,40 @@ class PreparationResourceTests(unittest.TestCase):
         with self.assertRaises(ContractError):
             resources.preparation_profile()
 
+    def test_video_validation_cli_subprocess_inherits_preparation_profile(self):
+        root = self.path.parent
+        rows = []
+        for split in ('train', 'validation', 'test'):
+            for label in range(2):
+                ident = f'{split}-{label}'
+                path = root / (ident + '.mp4')
+                path.write_bytes(ident.encode())
+                rows.append(dict(id=ident, split=split, label=label, group=split, input=dict(
+                    path=path.name, sha256=file_hash(path), bytes=path.stat().st_size, media_type='video/mp4')))
+        manifest = root / 'manifest.json'
+        write(manifest, dict(schema='ferrep.dataset.v2', name='resource-guard-regression',
+              input_kind='video-file-v1', classes=['a', 'b'], samples=rows))
+        # Only the reported limits and host are simulated.
+        code = """import sys
+from ferrep import resources
+resources.snapshot=lambda: {'memory.max':str(32*1024**3),'memory.high':str(24*1024**3),'memory.swap.max':'0'}
+resources.machine_id=lambda: '2'*64
+from ferrep.cli import main
+main(['validate-dataset',sys.argv[1],'--root',sys.argv[2]])
+"""
+        result = subprocess.run([sys.executable, '-c', code, str(manifest), str(root)],
+                                capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(json.loads(result.stdout)['files_verified'])
+
     def test_only_registered_unchanged_pixel_path_can_reuse_old_plan(self):
         assert_pixel_compatibility()
         current = {'pipeline': [{'implementation_sha256': '2' * 64,
                                  'parameters': {'x': 1}, 'artifacts': {'tool': '3' * 64}}]}
         old = copy.deepcopy(current)
-        old['pipeline'][0]['implementation_sha256'] = LEGACY_CORE
-        self.assertEqual(check_execution_plan(old, current)['kind'], 'registered_resource_only_compatibility')
+        for core in LEGACY_CORES:
+            old['pipeline'][0]['implementation_sha256'] = core
+            self.assertEqual(check_execution_plan(old, current)['kind'], 'registered_resource_only_compatibility')
         for key in ('parameters', 'artifacts'):
             changed = copy.deepcopy(old)
             changed['pipeline'][0][key] = {}

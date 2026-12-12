@@ -7,7 +7,7 @@ import subprocess
 import time
 from collections import defaultdict
 from pathlib import Path, PurePosixPath
-from .resources import require_local
+from .resources import require_preparation
 from .storage import ContractError, digest, integer, keys
 
 
@@ -144,7 +144,7 @@ def probe_video(path, executable):
 
 
 def verify_files(manifest, root, *, ffprobe=None, progress=None):
-    require_local()
+    require_preparation()
     started = time.monotonic()
     manifest = validate_video_manifest(manifest)
     probes = {}
