@@ -10,7 +10,7 @@ from zipfile import ZipFile
 from .contracts import dataset_id
 from .media import fingerprint, media_path
 from .preparation import validate_plan
-from .resources import require_local
+from .resources import require_preparation
 from .runner import core_identity
 from .storage import ContractError, digest, file_hash, read, seal, unseal, write
 
@@ -81,7 +81,7 @@ def source_id(row):
 
 
 def prepare_clip(row, manifest, plan, root, output, *, ffmpeg=None, ffprobe=None, detectors=None, password=None):
-    require_local()
+    require_preparation()
     output = Path(output)
     key = clip_key(row)
     final = output / 'clips' / key

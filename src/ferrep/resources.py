@@ -5,7 +5,7 @@ import os
 import platform
 import subprocess
 from pathlib import Path
-from .storage import ContractError, keys
+from .storage import ContractError, keys, read
 
 
 def snapshot():
@@ -46,6 +46,33 @@ def require_profile(profile=None):
             or result['memory.high'] == 'max' or int(result['memory.high']) > 80 * 1024 ** 3
             or result['memory.swap.max'] != '0'):
         raise ContractError('Remote profile requires MemoryMax<=96GiB, MemoryHigh<=80GiB, swap=0')
+    return result
+
+
+def preparation_profile():
+    """Separate memory limits of data preparation, also used by its subprocesses."""
+    path = os.environ.get('FERREP_PREPARATION_PROFILE')
+    if not path:
+        return None
+    from .media import sha256_string
+    profile = read(path)
+    keys(profile, ['schema', 'name', 'origin_machine_sha256'], 'preparation resource profile')
+    sha256_string(profile['origin_machine_sha256'])
+    if profile['schema'] != 'ferrep.resources.v1' or profile['name'] != 'remote-preparation-32g':
+        raise ContractError('Unsupported preparation resource profile')
+    if machine_id() == profile['origin_machine_sha256']:
+        raise ContractError('Remote preparation forbidden on the originating local host')
+    return profile
+
+
+def require_preparation():
+    if preparation_profile() is None:
+        return require_local()
+    result = snapshot()
+    if (result['memory.max'] == 'max' or int(result['memory.max']) > 32 * 1024 ** 3
+            or result['memory.high'] == 'max' or int(result['memory.high']) > 24 * 1024 ** 3
+            or result['memory.swap.max'] != '0'):
+        raise ContractError('Remote preparation requires MemoryMax<=32GiB, MemoryHigh<=24GiB, swap=0')
     return result
 
 

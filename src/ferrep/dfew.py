@@ -14,7 +14,7 @@ from pathlib import Path
 from zipfile import ZipFile
 from . import __version__
 from .media import fingerprint, media_path, relative_path
-from .resources import require_local, snapshot
+from .resources import require_preparation, snapshot
 from .sequences import sequence_identity, sequence_summary, validate_sequences
 from .storage import ContractError, digest, file_hash, seal, write
 
@@ -114,7 +114,7 @@ def content_hash(archive, members, password):
 
 
 def import_dfew(root, output, *, password, progress=None):
-    require_local()
+    require_preparation()
     started = time.monotonic()
     root, output = Path(root).resolve(strict=True), Path(output).resolve()
     if not root.is_dir() or output.is_relative_to(root) or root.is_relative_to(output):
@@ -212,7 +212,7 @@ def import_dfew(root, output, *, password, progress=None):
 
 
 def verify_archives(manifest, root, *, progress=None):
-    require_local()
+    require_preparation()
     manifest = validate_sequences(manifest)
     started = time.monotonic()
     for index, archive in enumerate(manifest['archives'].values(), 1):

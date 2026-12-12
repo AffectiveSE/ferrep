@@ -10,8 +10,10 @@ from pathlib import Path
 from .contracts import dataset_id, validate_manifest
 from .frame_backend import make_plan
 from .preparation import finite_seconds, validate_plan, validate_receipt
+from .preparation_compat import check_execution_plan
 from .prepared_cache import tick, verify_cache, verify_clip, verify_indices
-from .resources import environment, require_local, snapshot
+from .resources import environment, preparation_profile, require_preparation, snapshot
+from .runner import core_identity
 from .storage import ContractError, digest, file_hash, integer, read, seal, unseal, write
 
 
@@ -83,7 +85,7 @@ def prepare(*, manifest_path, plan_path, root, output, import_receipt, previous_
             ffmpeg=None, ffprobe=None, detectors=None, password=None, max_seconds=84600, max_clips=None, resume=False,
             selected_ids=None):
     started = time.monotonic()
-    require_local()
+    require_preparation()
     integer(max_seconds, 1, 'max seconds')
     if max_clips is not None:
         integer(max_clips, 1, 'max clips')
@@ -96,8 +98,8 @@ def prepare(*, manifest_path, plan_path, root, output, import_receipt, previous_
                 or len(set(selected_ids)) != len(selected_ids) or not set(selected_ids) <= training):
             raise ContractError('Probe IDs must be unique, known training clips from the full manifest')
         selected_ids = sorted(selected_ids)
-    if plan != make_plan(manifest, ffmpeg=ffmpeg, ffprobe=ffprobe, detectors=detectors):
-        raise ContractError('Expected exact current preparation plan, tools and dependencies')
+    compatibility = check_execution_plan(plan, make_plan(manifest, ffmpeg=ffmpeg, ffprobe=ffprobe,
+                                                         detectors=detectors))
     initial = imported_attempts(manifest, import_receipt, previous_imports)
     root = Path(root).resolve(strict=True)
     out = Path(output).resolve()
@@ -123,7 +125,7 @@ def prepare(*, manifest_path, plan_path, root, output, import_receipt, previous_
             if (out / 'cache.json').exists():
                 if selected_ids is not None:
                     raise ContractError('Cannot probe an already complete cache')
-                report = verify_cache(out)
+                report = verify_cache(out, preparation_mode=True)
                 report.update(status='reused_verified_cache', actual_reuse_seconds=time.monotonic() - started)
                 write(out / 'reuse' / f'{uuid.uuid4().hex}.json', report)
                 return report
@@ -145,6 +147,8 @@ def prepare(*, manifest_path, plan_path, root, output, import_receipt, previous_
         spent = sum(a['elapsed_seconds'] for a in initial + ledger['sessions'])
         session = dict(id=uuid.uuid4().hex, status='running', state='running', elapsed_seconds=None,
                        started_unix=time.time() - (time.monotonic() - started))
+        session['execution'] = dict(core=core_identity(), profile=preparation_profile(),
+                                    resources_at_start=snapshot(), plan_compatibility=compatibility)
         if selected_ids is not None:
             session['selected_training_ids'] = selected_ids
         ledger['sessions'].append(session)
@@ -195,6 +199,7 @@ def prepare(*, manifest_path, plan_path, root, output, import_receipt, previous_
             state = 'budget_exhausted'
         except Exception as exc:
             error = str(exc)
+        session['execution']['resources_at_end'] = snapshot()
         elapsed = time.monotonic() - started + 1.
         if spent + elapsed >= max_seconds:
             state = 'budget_exhausted'
@@ -203,10 +208,13 @@ def prepare(*, manifest_path, plan_path, root, output, import_receipt, previous_
         write(out / 'ledger.json', ledger, replace=True)
         if state == 'complete':
             attempts = initial + [{k: r[k] for k in ('id', 'status', 'elapsed_seconds')} for r in ledger['sessions']]
+            legacy = dict(scope='legacy session; execution details in original logs')
+            executions = [dict(id=s['id'], execution=s.get('execution', legacy)) for s in ledger['sessions']]
             receipt = dict(schema='ferrep.preparation-receipt.v1', plan_id=digest(plan),
                            source_data_id=dataset_id(manifest), samples=[i['sample'] for i in infos], attempts=attempts,
                            charged_seconds=sum(a['elapsed_seconds'] for a in attempts),
-                           actual_reuse_seconds=0., environment=job['environment'])
+                           actual_reuse_seconds=0.,
+                           environment=dict(job['environment'], preparation_execution_sessions=executions))
             validate_receipt(receipt, plan, manifest)
             tokens = [i['token'] for i in infos]
             cache_id = digest(dict(source_data_id=plan['source_data_id'], plan_id=digest(plan), clip_indices=tokens))

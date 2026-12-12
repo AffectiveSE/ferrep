@@ -32,6 +32,31 @@ bash scripts/run_bounded.sh ferrep verify-cache --output output/ravdess-cache
 For DFEW omit the tool options and add `--password-file` to `prepare`. The password is not
 passed on the command line of the worker and is not saved.
 
+## More memory
+
+If 1 GiB is not enough, e.g. for high-resolution videos, a profile allows 32 GiB of memory (24 GiB
+soft limit, no swap) on a server:
+
+```json
+{
+  "schema": "ferrep.resources.v1",
+  "name": "remote-preparation-32g",
+  "origin_machine_sha256": "..."
+}
+```
+
+`origin_machine_sha256` is the hash of the local computer, as in the [GPU profile](gpu_suite.md#gpu).
+The path of the profile is passed in an environment variable:
+
+```bash
+systemd-run --user --wait --pipe --collect --same-dir \
+  --property=MemoryMax=32G --property=MemoryHigh=24G --property=MemorySwapMax=0 \
+  env FERREP_PREPARATION_PROFILE=/data/preparation.json "$(command -v ferrep)" prepare ...
+```
+
+The profile applies to the import, `plan-preparation` and `prepare`. Running a method still needs the
+default limits or the GPU profile. The limits used by each launch are saved in `receipt.json`.
+
 ## Time budget and resuming
 
 `--max-seconds` limits the total time of the import and all preparation attempts, 84600 s by
@@ -40,6 +65,11 @@ default. If an earlier import failed, add its status file with `--prior-import-a
 `--max-clips N` pauses after N clips. Use `--resume` with the same arguments to continue.
 Finished clips are verified and kept. If the process was killed, the time until the resume is
 also charged. A resume with a different dataset, plan, budget or environment is refused.
+
+A plan works only with the same source of FERrep. The exception is the earlier development version
+0.8.0, whose hash is in `preparation_compat.py`: its plans can be continued, because only the memory
+limits have changed since then. They are refused if the code creating the images, the tools or the
+packages are different.
 
 ## Probe
 

@@ -83,8 +83,8 @@ def handle_validate_preparation(args):
 
 def handle_plan_preparation(args):
     from .frame_backend import make_plan
-    from .resources import require_local
-    require_local()
+    from .resources import require_preparation
+    require_preparation()
     plan = make_plan(validate_manifest(read(args.manifest)), ffmpeg=args.ffmpeg, ffprobe=args.ffprobe,
                      detectors=args.detectors)
     write(args.output, plan)

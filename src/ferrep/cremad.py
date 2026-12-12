@@ -8,7 +8,7 @@ from importlib.resources import files
 from pathlib import Path
 from . import __version__
 from .media import fingerprint, media_path, probe_video, summary, validate_video_manifest, video_manifest_identity
-from .resources import require_local, snapshot
+from .resources import require_preparation, snapshot
 from .storage import ContractError, digest, file_hash, integer, keys, seal, write
 
 EMOTIONS = {'NEU': 'neutral', 'HAP': 'happy', 'SAD': 'sad', 'ANG': 'angry', 'FEA': 'fear', 'DIS': 'disgust'}
@@ -75,7 +75,7 @@ def expected_samples(profile):
 
 
 def import_cremad(root, output, *, profile=None, ffprobe=None, progress=None):
-    require_local()
+    require_preparation()
     started = time.monotonic()
     root, output = Path(root).resolve(strict=True), Path(output).resolve()
     if not root.is_dir() or output.is_relative_to(root) or root.is_relative_to(output):
