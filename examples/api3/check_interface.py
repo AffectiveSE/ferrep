@@ -52,7 +52,8 @@ def main():
         value = dict(status='PASS', purpose='api3_interface_diagnostic',
                      exact_epoch_resume=True, state_changed=True,
                      prediction_state_unchanged=True, workload=workload, state_sha256=expected,
-                     quality_metrics_computed=False, test_data_used=False, validation_data_used=False)
+                     quality_metrics_computed=False, test_data_used=False, validation_data_used=False,
+                     final_planner_qualification_receipt=False)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open('x') as stream:
         json.dump(value, stream, indent=2)

@@ -39,7 +39,8 @@ For a real dataset:
 2. [Prepare the images](docs/preparation.md).
 3. [Run a method and compare the results](docs/prepared_models.md).
 4. Optionally, [use a GPU or run a method on several datasets](docs/gpu_suite.md).
-5. For a full benchmark, [divide the time limit between the datasets](docs/phased_benchmark.md).
+5. For a full benchmark, [divide the time limit between the datasets](docs/phased_benchmark.md) or
+   [measure the cost of all steps](docs/final_benchmark.md).
 
 Formats, identifiers and rules for comparing results are described in [contracts](docs/contracts.md).
 

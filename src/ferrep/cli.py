@@ -233,7 +233,80 @@ def handle_compare_suites(args):
     return result, exit_code
 
 
+def handle_measure_cost(args):
+    from .prior_cost import measure
+    if any('=' not in item for item in args.evidence):
+        raise ContractError('Evidence must be kind=path')
+    command = args.argv[1:] if args.argv[:1] == ['--'] else args.argv
+    result = measure(output=args.output, group=args.group, purpose=args.purpose, command=command,
+                     evidence=[tuple(item.split('=', 1)) for item in args.evidence], maximum=args.max_seconds,
+                     prior_paths=args.prior_cost, resume=args.resume,
+                     resource_profile=read(args.resource_profile) if args.resource_profile else None)
+    exit_code = 0 if result['status'] == 'complete' else 2
+    return result, exit_code
+
+
+def handle_audit_cost(args):
+    from .prior_cost import audit, total
+    value = audit(unseal(read(args.receipt)))
+    return dict(status='valid', last_state=value['sessions'][-1]['state'], charged_seconds=total(value)), 0
+
+
+def handle_import_preparation_cost(args):
+    from .prior_cost import import_preparation
+    return import_preparation(reference=args.reference, output=args.output), 0
+
+
+def handle_plan_final(args):
+    from .final_budget import create
+    result = create(spec_path=args.spec, bounds_path=args.bounds, check_paths=args.check,
+                    calibration_paths=args.calibration, shared_cost_path=args.shared_cost,
+                    method_cost_path=args.method_cost, output=args.output,
+                    resource_profile=read(args.resource_profile) if args.resource_profile else None)
+    exit_code = 0 if result['status'] == 'feasible' else 2
+    return result, exit_code
+
+
+def handle_audit_final_plan(args):
+    from .final_budget import audit_plan
+    value = audit_plan(unseal(read(args.plan)))
+    return dict(status='valid', decision=value['decision']), 0
+
+
+def handle_run_final(args):
+    from .final_run import execute
+    if ':' not in args.adapter:
+        raise ContractError('Expected --adapter /path/to/file.py:ClassName')
+    path, class_name = args.adapter.rsplit(':', 1)
+    result = execute(spec_path=args.spec, plan_path=args.plan, adapter_path=path, adapter_class=class_name,
+                     output=args.output, asset_records=read(args.assets) if args.assets else None,
+                     resource_profile=read(args.resource_profile) if args.resource_profile else None,
+                     resume=args.resume, max_epochs=args.max_epochs)
+    exit_code = 0 if result['status'] in ('complete', 'paused') else 2
+    return result, exit_code
+
+
+def handle_audit_final(args):
+    from .final_report import audit, summary
+    return summary(audit(args.result)), 0
+
+
+def handle_compare_finals(args):
+    from .final_report import compare as compare_finals
+    result = compare_finals(args.results)
+    if args.output:
+        write(args.output, result)
+    exit_code = 0 if result['status'] == 'compatible' else 2
+    return result, exit_code
+
+
+def is_final_report(path):
+    return read(path).get('schema') in ('ferrep.final-benchmark.v1', 'ferrep.final-benchmark.v2')
+
+
 def handle_audit(args):
+    if is_final_report(args.result):
+        return handle_audit_final(args)
     value = audit_result(args.result)
     result = dict(status='valid', run_id=value['run_id'], protocol_id=value['protocol_id'],
                   metrics=value['metrics'])
@@ -241,6 +314,11 @@ def handle_audit(args):
 
 
 def handle_compare(args):
+    final = [is_final_report(p) for p in args.results]
+    if any(final):
+        if not all(final):
+            raise ContractError('Do not mix aggregate and per-dataset reports')
+        return handle_compare_finals(args)
     result = compare(args.results)
     if args.output:
         write(args.output, result)
@@ -408,6 +486,58 @@ def main(argv=None):
     suite_comparison.add_argument('results', nargs='+')
     suite_comparison.add_argument('--output')
     suite_comparison.set_defaults(handler=handle_compare_suites)
+
+    cost = commands.add_parser('measure-cost', help='Run a command and save its time, also if it fails')
+    for argument in ('output', 'group', 'purpose'):
+        cost.add_argument('--' + argument, required=True)
+    cost.add_argument('--max-seconds', type=int, default=84600)
+    cost.add_argument('--prior-cost', action='append', default=[])
+    cost.add_argument('--evidence', action='append', default=[],
+                      help='preparation=cache, check=receipt or calibration=receipt created by the command')
+    cost.add_argument('--resume', action='store_true')
+    cost.add_argument('--resource-profile', help='JSON resource profile for a GPU server')
+    cost.add_argument('argv', nargs=argparse.REMAINDER)
+    cost.set_defaults(handler=handle_measure_cost)
+
+    cost_check = commands.add_parser('audit-cost')
+    cost_check.add_argument('receipt')
+    cost_check.set_defaults(handler=handle_audit_cost)
+
+    cost_import = commands.add_parser('import-preparation-cost',
+                                      help='Use the preparation cost from a finished final benchmark')
+    cost_import.add_argument('--reference', required=True)
+    cost_import.add_argument('--output', required=True)
+    cost_import.set_defaults(handler=handle_import_preparation_cost)
+
+    final_plan = commands.add_parser('plan-final', help='Choose the numbers of epochs for the final benchmark')
+    for argument in ('spec', 'bounds', 'shared-cost', 'method-cost', 'output'):
+        final_plan.add_argument('--' + argument, required=True)
+    final_plan.add_argument('--check', action='append', required=True)
+    final_plan.add_argument('--calibration', action='append', required=True)
+    final_plan.add_argument('--resource-profile', help='JSON resource profile for a GPU server')
+    final_plan.set_defaults(handler=handle_plan_final)
+
+    final_plan_check = commands.add_parser('audit-final-plan')
+    final_plan_check.add_argument('plan')
+    final_plan_check.set_defaults(handler=handle_audit_final_plan)
+
+    final = commands.add_parser('run-final', help='Run the final benchmark')
+    for argument in ('spec', 'plan', 'adapter', 'output'):
+        final.add_argument('--' + argument, required=True)
+    final.add_argument('--assets', help='JSON file with paths and SHA256 of model files')
+    final.add_argument('--resource-profile', help='JSON resource profile for a GPU server')
+    final.add_argument('--resume', action='store_true')
+    final.add_argument('--max-epochs', type=int)
+    final.set_defaults(handler=handle_run_final)
+
+    final_check = commands.add_parser('audit-final')
+    final_check.add_argument('result')
+    final_check.set_defaults(handler=handle_audit_final)
+
+    final_comparison = commands.add_parser('compare-finals')
+    final_comparison.add_argument('results', nargs='+')
+    final_comparison.add_argument('--output')
+    final_comparison.set_defaults(handler=handle_compare_finals)
 
     check = commands.add_parser('audit')
     check.add_argument('result')

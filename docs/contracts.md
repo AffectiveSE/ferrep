@@ -21,6 +21,8 @@ rejected. Files that record results also contain their own SHA256 (`artifact_sha
 | `ferrep.allocation.v1` | [numbers of epochs](phased_benchmark.md) that fit in the time limit |
 | `ferrep.suite-result.v3` | suite trained on all datasets before the first test |
 | `ferrep.preparation-probe.v1` | preparation of selected clips |
+| `ferrep.prior-cost.v1` | [measured time](final_benchmark.md) of the commands executed before a benchmark |
+| `ferrep.final-plan.v2`, `ferrep.final-benchmark.v2` | plan and report of the final benchmark |
 | `ferrep.method-check.v1`, `ferrep.method-startup-failure.v1` | check of a method before a run |
 
 ## Datasets

@@ -71,4 +71,5 @@ An epoch does not start if the remaining epochs would not fit in the time of the
 the other datasets and for the tests stays reserved. If the time runs out, there is no `result.json`.
 
 The cost includes the preparation, checks, calibrations, choosing the numbers of epochs and all
-launches.
+launches. It is the sum of the times from the receipts. The [final benchmark](final_benchmark.md) also
+counts the time outside the receipts, e.g. loading Python or a command that failed early.

@@ -149,10 +149,7 @@ def audit(value):
     return value
 
 
-def create(*, spec_path, bounds_path, calibration_paths, check_paths, output, resource_profile=None):
-    started = time.monotonic()
-    require_profile(resource_profile)
-    maximum, entries = load_spec(spec_path)
+def allocation_inputs(maximum, entries, bounds_path, calibration_paths, check_paths, resource_profile):
     bounds = read(bounds_path)
     if set(bounds) != {e['name'] for e in entries}:
         raise ContractError('Declare minimum and ceiling for every dataset')
@@ -166,9 +163,16 @@ def create(*, spec_path, bounds_path, calibration_paths, check_paths, output, re
         manifest, proof = load_metadata(entry['cache'])
         datasets.append(dict(name=entry['name'], protocol=entry['protocol'], preparation=proof,
                              coverage={s: coverage(manifest, s) for s in ('train', 'validation', 'test')}, **limits))
-    inputs = dict(maximum=maximum, method=calibrations[0]['method'], core=core_identity(),
-                  environment=environment(resource_profile), datasets=datasets,
-                  checks=[unseal(read(p)) for p in check_paths], calibrations=calibrations, planning_seconds=0.)
+    return dict(maximum=maximum, method=calibrations[0]['method'], core=core_identity(),
+                environment=environment(resource_profile), datasets=datasets,
+                checks=[unseal(read(p)) for p in check_paths], calibrations=calibrations, planning_seconds=0.)
+
+
+def create(*, spec_path, bounds_path, calibration_paths, check_paths, output, resource_profile=None):
+    started = time.monotonic()
+    require_profile(resource_profile)
+    maximum, entries = load_spec(spec_path)
+    inputs = allocation_inputs(maximum, entries, bounds_path, calibration_paths, check_paths, resource_profile)
     decide(inputs)  # The time of this calculation is charged too.
     inputs['planning_seconds'] = time.monotonic() - started + 1.
     result = dict(schema='ferrep.allocation.v1', policy=POLICY, inputs=inputs, decision=decide(inputs))
