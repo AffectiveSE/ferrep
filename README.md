@@ -17,17 +17,19 @@ the time cost, including the data preparation.
 - Linux with cgroup v2 and systemd,
 - Python 3.12 or newer.
 
-The core has no other dependencies. Data preparation needs [additional packages](docs/preparation.md).
-
 ```bash
 python3 -m venv ~/.venvs/ferrep
 source ~/.venvs/ferrep/bin/activate
 pip install .
+ferrep doctor
 ```
+
+The core has no other dependencies. Data preparation and the GPU methods need additional packages, see
+[installation](docs/installation.md).
 
 By default, runs and data preparation require a memory limit of 1 GiB without swap.
 `scripts/run_bounded.sh` runs a command with these limits. If it cannot find `ferrep`, use the
-full path to the command.
+full path to the command. Other limits can be set with a [profile](docs/installation.md#memory-limits).
 
 ## Usage
 
@@ -53,4 +55,5 @@ bash scripts/run_bounded.sh python3 -m unittest discover -s tests/core -v
 ## License
 
 MIT, see [LICENSE](LICENSE). The face alignment and the FAN adapter are based on
-[Emotion-FAN](LICENSES/Emotion-FAN.txt).
+[Emotion-FAN](LICENSES/Emotion-FAN.txt). [SVFAP](integrations/svfap/README.md) is not included, only an adapter
+for it.

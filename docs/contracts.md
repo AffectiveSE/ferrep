@@ -23,6 +23,8 @@ rejected. Files that record results also contain their own SHA256 (`artifact_sha
 | `ferrep.preparation-probe.v1` | preparation of selected clips |
 | `ferrep.prior-cost.v1` | [measured time](final_benchmark.md) of the commands executed before a benchmark |
 | `ferrep.final-plan.v2`, `ferrep.final-benchmark.v2` | plan and report of the final benchmark |
+| `ferrep.resources.v2` | [memory limits](installation.md#memory-limits) |
+| `ferrep.resources.v1` | older limits for one server, still accepted |
 | `ferrep.method-check.v1`, `ferrep.method-startup-failure.v1` | check of a method before a run |
 
 ## Datasets

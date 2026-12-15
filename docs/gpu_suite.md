@@ -2,31 +2,16 @@
 
 ## GPU
 
-The default limits are too low for most neural networks. A resource profile allows 96 GiB of
-memory (80 GiB soft limit, no swap) and one GPU:
+The default limits are too low for most neural networks. The profile `config/resources/gpu-96g.json` allows
+96 GiB of memory (80 GiB soft limit, no swap) and one GPU. You can also write
+[your own profile](installation.md#memory-limits).
 
-```json
-{
-  "schema": "ferrep.resources.v1",
-  "name": "remote-gpu-96g",
-  "origin_machine_sha256": "..."
-}
-```
-
-`origin_machine_sha256` is the hash of the local computer, on which this profile must not be
-used. Run on that computer:
+Select one GPU and pass the profile twice: to `bounded`, which sets the limits, and to the command, which
+checks them. PyTorch, NumPy and Pillow must be installed.
 
 ```bash
-sha256sum /etc/machine-id
-```
-
-On the server, select one GPU and set the memory limits. PyTorch, NumPy and Pillow must be
-installed.
-
-```bash
-systemd-run --user --wait --pipe --collect --same-dir \
-  --property=MemoryMax=96G --property=MemoryHigh=80G --property=MemorySwapMax=0 \
-  env CUDA_VISIBLE_DEVICES=0 "$(command -v ferrep)" run --resource-profile gpu.json \
+CUDA_VISIBLE_DEVICES=0 ferrep bounded --profile config/resources/gpu-96g.json -- \
+  ferrep run --resource-profile config/resources/gpu-96g.json \
   --cache output/ravdess-cache --protocol output/protocol.json \
   --adapter method.py:Method --api-version 3 --assets assets.json \
   --name method --output output/method

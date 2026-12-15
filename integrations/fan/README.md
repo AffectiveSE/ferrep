@@ -18,13 +18,14 @@ file in `assets.json`. The adapter accepts only the file with this hash:
 
 ## Check
 
-Before a long run, check the method on the GPU server. Run the command with the memory limits and
-the GPU [profile](../../docs/gpu_suite.md):
+Before a long run, [install](../../docs/installation.md) the `fan` component and check the method on the GPU
+server:
 
 ```bash
-CUDA_VISIBLE_DEVICES=0 CUBLAS_WORKSPACE_CONFIG=:4096:8 python integrations/fan/check.py \
-  --resource-profile gpu.json --cache output/ravdess-cache --assets assets.json \
-  --output output/fan-check --full-shape
+CUDA_VISIBLE_DEVICES=0 CUBLAS_WORKSPACE_CONFIG=:4096:8 \
+ferrep bounded --profile config/resources/gpu-96g.json -- \
+  python integrations/fan/check.py --resource-profile config/resources/gpu-96g.json \
+  --cache output/ravdess-cache --assets assets.json --output output/fan-check --full-shape
 ```
 
 It trains on three frames from two training clips and checks that resuming gives the same result.
@@ -43,8 +44,10 @@ Training uses the configuration below. Other batch sizes are only for checks.
 ```
 
 ```bash
-ferrep run-suite --spec output/suite.json --adapter integrations/fan/adapter.py:FANAdapter \
-  --name FAN --config fan.json --assets assets.json --resource-profile gpu.json \
+CUDA_VISIBLE_DEVICES=0 CUBLAS_WORKSPACE_CONFIG=:4096:8 \
+ferrep bounded --profile config/resources/gpu-96g.json -- \
+  ferrep run-suite --resource-profile config/resources/gpu-96g.json --spec output/suite.json \
+  --adapter integrations/fan/adapter.py:FANAdapter --name FAN --config fan.json --assets assets.json \
   --prior-cost output/fan-check/result.json --output output/fan
 ```
 

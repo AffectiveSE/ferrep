@@ -1,0 +1,4 @@
+-r images.txt
+numpy==1.26.4
+opencv-python-headless==4.11.0.86
+dlib-bin==19.24.6

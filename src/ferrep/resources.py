@@ -8,6 +8,34 @@ from pathlib import Path
 from .storage import ContractError, keys, read
 
 
+def validate_profile(profile, scope='execution'):
+    keys(profile, ['schema', 'name', 'scope', 'device', 'memory_max_bytes', 'memory_high_bytes',
+                   'memory_swap_max_bytes'], 'resource profile v2')
+    if (profile['schema'] != 'ferrep.resources.v2' or profile['scope'] != scope
+            or scope not in ('execution', 'preparation')):
+        raise ContractError('Resource profile scope differs')
+    if (not isinstance(profile['name'], str) or not profile['name'] or profile['device'] not in ('cpu', 'cuda')
+            or (scope == 'preparation' and profile['device'] != 'cpu')):
+        raise ContractError('Invalid resource name/device')
+    high, maximum, swap = (profile[k] for k in ('memory_high_bytes', 'memory_max_bytes', 'memory_swap_max_bytes'))
+    if any(type(n) is not int for n in (high, maximum, swap)) or not 0 < high <= maximum or swap != 0:
+        raise ContractError('Require positive high<=max byte limits and zero swap')
+    return profile
+
+
+def enforce(profile):
+    """Check that the current limits are not higher than in a v2 profile."""
+    result = snapshot()
+    try:
+        maximum, high, swap = (int(result[k]) for k in ('memory.max', 'memory.high', 'memory.swap.max'))
+    except (ValueError, TypeError) as error:
+        raise ContractError('Explicit finite cgroup limits required') from error
+    if not (0 < high <= maximum <= profile['memory_max_bytes'] and high <= profile['memory_high_bytes']
+            and swap == 0):
+        raise ContractError('Enforced cgroup exceeds configured limits or permits swap')
+    return result
+
+
 def snapshot():
     try:
         group = Path('/proc/self/cgroup').read_text().strip().split('::', 1)[1]
@@ -34,6 +62,8 @@ def machine_id():
 def require_profile(profile=None):
     if profile is None:
         return require_local()
+    if profile.get('schema') == 'ferrep.resources.v2':
+        return enforce(validate_profile(profile))
     from .media import sha256_string
     keys(profile, ['schema', 'name', 'origin_machine_sha256'], 'resource profile')
     sha256_string(profile['origin_machine_sha256'])
@@ -56,6 +86,8 @@ def preparation_profile():
         return None
     from .media import sha256_string
     profile = read(path)
+    if profile.get('schema') == 'ferrep.resources.v2':
+        return validate_profile(profile, 'preparation')
     keys(profile, ['schema', 'name', 'origin_machine_sha256'], 'preparation resource profile')
     sha256_string(profile['origin_machine_sha256'])
     if profile['schema'] != 'ferrep.resources.v1' or profile['name'] != 'remote-preparation-32g':
@@ -66,8 +98,11 @@ def preparation_profile():
 
 
 def require_preparation():
-    if preparation_profile() is None:
+    profile = preparation_profile()
+    if profile is None:
         return require_local()
+    if profile['schema'] == 'ferrep.resources.v2':
+        return enforce(profile)
     result = snapshot()
     if (result['memory.max'] == 'max' or int(result['memory.max']) > 32 * 1024 ** 3
             or result['memory.high'] == 'max' or int(result['memory.high']) > 24 * 1024 ** 3
@@ -115,5 +150,6 @@ def environment(profile=None):
                                       ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS')})
     if profile is not None:
         require_profile(profile)
-        result.update(gpu_environment(profile))
+        if profile.get('schema') != 'ferrep.resources.v2' or profile['device'] == 'cuda':
+            result.update(gpu_environment(profile))
     return result

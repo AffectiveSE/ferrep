@@ -1,0 +1,4 @@
+-r fan.txt
+torchvision==0.21.0+cu126
+timm==0.4.12
+einops==0.6.1

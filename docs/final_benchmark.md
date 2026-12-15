@@ -60,7 +60,8 @@ bash scripts/run_bounded.sh ferrep measure-cost --output output/cost-method --gr
   --adapter method.py:Method --name method --output output/ravdess-calibration
 ```
 
-For a GPU method use the [GPU limits](gpu_suite.md#gpu) and add `--resource-profile` to both commands.
+For a GPU method use `ferrep bounded` with the [GPU profile](gpu_suite.md#gpu) instead of `run_bounded.sh` and
+add `--resource-profile` to both commands.
 
 A check is a program supplied with the method, e.g. [`check.py` for FAN](../integrations/fan/README.md).
 It writes a `ferrep.method-check.v1` receipt.

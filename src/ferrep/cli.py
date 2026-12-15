@@ -20,6 +20,19 @@ def read_password(path):
     return getpass.getpass('DFEW password: ').encode()
 
 
+def handle_doctor(args):
+    from .installation import doctor
+    result = doctor(args.component, resource_profile=read(args.resource_profile) if args.resource_profile else None,
+                    check_resources=args.check_resources, tool_paths=dict(ffmpeg=args.ffmpeg, ffprobe=args.ffprobe))
+    exit_code = 0 if result['status'] == 'PASS' else 2
+    return result, exit_code
+
+
+def handle_bounded(args):
+    from .installation import bounded
+    sys.exit(bounded(args.profile, args.argv[1:] if args.argv[:1] == ['--'] else args.argv))
+
+
 def handle_validate_dataset(args):
     data = validate_manifest(read(args.manifest))
     if args.protocol:
@@ -336,6 +349,19 @@ def handle_worker(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog='ferrep')
     commands = parser.add_subparsers(dest='command', required=True)
+
+    diagnostic = commands.add_parser('doctor', help='Check the packages and tools without loading a model')
+    diagnostic.add_argument('--component', choices=('core', 'images', 'video', 'fan', 'svfap'), default='core')
+    diagnostic.add_argument('--resource-profile', help='JSON resource profile; also check the memory limits')
+    diagnostic.add_argument('--check-resources', action='store_true', help='Also check the memory limits')
+    diagnostic.add_argument('--ffmpeg')
+    diagnostic.add_argument('--ffprobe')
+    diagnostic.set_defaults(handler=handle_doctor)
+
+    bounded = commands.add_parser('bounded', help='Run a command with the memory limits from a profile')
+    bounded.add_argument('--profile', required=True)
+    bounded.add_argument('argv', nargs=argparse.REMAINDER)
+    bounded.set_defaults(handler=handle_bounded)
 
     validate = commands.add_parser('validate-dataset')
     validate.add_argument('manifest')

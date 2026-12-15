@@ -4,7 +4,7 @@ Preparation turns an imported dataset into a cache of RGB face images. Videos fr
 and CREMA-D are decoded and the faces are detected and aligned. DFEW frames are already
 aligned, so they are only checked and copied.
 
-The required packages are not installed with the core:
+The required [packages](installation.md#optional-packages) are not installed with the core:
 
 - all datasets: Pillow 11.1.0,
 - videos: NumPy 1.26.4, opencv-python-headless 4.11.0.86, dlib-bin 19.24.6, ffmpeg and ffprobe.
@@ -34,25 +34,14 @@ passed on the command line of the worker and is not saved.
 
 ## More memory
 
-If 1 GiB is not enough, e.g. for high-resolution videos, a profile allows 32 GiB of memory (24 GiB
-soft limit, no swap) on a server:
-
-```json
-{
-  "schema": "ferrep.resources.v1",
-  "name": "remote-preparation-32g",
-  "origin_machine_sha256": "..."
-}
-```
-
-`origin_machine_sha256` is the hash of the local computer, as in the [GPU profile](gpu_suite.md#gpu).
-The path of the profile is passed in an environment variable:
+If 1 GiB is not enough, e.g. for high-resolution videos, use the profile with 32 GiB of memory (24 GiB
+soft limit, no swap) or [your own](installation.md#memory-limits) with the `preparation` scope:
 
 ```bash
-systemd-run --user --wait --pipe --collect --same-dir \
-  --property=MemoryMax=32G --property=MemoryHigh=24G --property=MemorySwapMax=0 \
-  env FERREP_PREPARATION_PROFILE=/data/preparation.json "$(command -v ferrep)" prepare ...
+ferrep bounded --profile config/resources/preparation-32g.json -- ferrep prepare ...
 ```
+
+`bounded` passes the path of the profile in the environment variable `FERREP_PREPARATION_PROFILE`.
 
 The profile applies to the import, `validate-dataset`, `plan-preparation` and `prepare`. Running a
 method still needs the default limits or the GPU profile. The limits used by each launch are saved in
