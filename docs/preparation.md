@@ -47,6 +47,17 @@ The profile applies to the import, `validate-dataset`, `plan-preparation` and `p
 method still needs the default limits or the GPU profile. The limits used by each launch are saved in
 `receipt.json`.
 
+`verify-cache` uses this profile only with `--preparation-mode`. To check the cache with the limits used for
+running methods, add `--resource-profile` instead:
+
+```bash
+ferrep bounded --profile config/resources/preparation-32g.json -- \
+  ferrep verify-cache --output output/ravdess-cache --preparation-mode
+
+ferrep bounded --profile config/resources/gpu-96g.json -- \
+  ferrep verify-cache --output output/ravdess-cache --resource-profile config/resources/gpu-96g.json
+```
+
 ## Time budget and resuming
 
 `--max-seconds` limits the total time of the import and all preparation attempts, 84600 s by

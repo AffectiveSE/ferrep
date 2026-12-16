@@ -120,7 +120,8 @@ def handle_prepare(args):
 
 def handle_verify_cache(args):
     from .prepared_cache import verify_cache
-    result = verify_cache(args.output)
+    result = verify_cache(args.output, preparation_mode=args.preparation_mode,
+                          resource_profile=read(args.resource_profile) if args.resource_profile else None)
     return result, 0
 
 
@@ -410,6 +411,10 @@ def main(argv=None):
 
     verify = commands.add_parser('verify-cache')
     verify.add_argument('--output', required=True)
+    limits = verify.add_mutually_exclusive_group()
+    limits.add_argument('--resource-profile', help='JSON resource profile used for running methods')
+    limits.add_argument('--preparation-mode', action='store_true',
+                        help='Use the profile from FERREP_PREPARATION_PROFILE, as in prepare')
     verify.set_defaults(handler=handle_verify_cache)
 
     prepare_worker = commands.add_parser('_prepare-worker', help=argparse.SUPPRESS)

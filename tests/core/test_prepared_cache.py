@@ -1,12 +1,17 @@
 """Preparation and cache tests with a fake image backend."""
 import copy
+import io
+import json
+import os
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
+from ferrep.cli import main
 from ferrep.contracts import dataset_id
 from ferrep.frame_backend import clip_key, make_plan, source_id
 from ferrep.media import fingerprint
@@ -95,6 +100,71 @@ class CacheTests(unittest.TestCase):
             self.assertNotIn('never-stored-secret', path.read_text())
         with self.assertRaises(ContractError):
             self.execute()
+
+    def cache_cli(self, *options):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr), self.assertRaises(SystemExit) as exited:
+            main(['verify-cache', '--output', str(self.out), *map(str, options)])
+        return exited.exception.code, stdout.getvalue(), stderr.getvalue()
+
+    def resource_profiles(self):
+        profile = dict(schema='ferrep.resources.v2', name='cache-check', scope='execution', device='cuda',
+                       memory_max_bytes=96 * 1024**3, memory_high_bytes=80 * 1024**3, memory_swap_max_bytes=0)
+        execution = self.folder / 'execution.json'
+        preparation = self.folder / 'preparation.json'
+        write(execution, profile)
+        write(preparation, dict(profile, scope='preparation', device='cpu'))
+        return execution, preparation
+
+    def test_cli_explicit_resource_scopes_and_read_only_cache(self):
+        self.execute()
+        execution, preparation = self.resource_profiles()
+        before = {p: p.read_bytes() for p in self.out.rglob('*') if p.is_file()}
+        self.assertEqual(self.cache_cli()[0], 0)
+        # Only metadata is simulated; the real test retains its 1 GiB cgroup.
+        remote = {'memory.max': str(96 * 1024**3), 'memory.high': str(80 * 1024**3), 'memory.swap.max': '0'}
+        with (patch('ferrep.resources.snapshot', return_value=remote),
+              patch.dict(os.environ, FERREP_PREPARATION_PROFILE=str(preparation))):
+            code, _, err = self.cache_cli()
+            self.assertEqual(code, 2)
+            self.assertIn('MVP requires', err)
+            for args in [('--preparation-mode',), ('--resource-profile', execution)]:
+                code, out, err = self.cache_cli(*args)
+                self.assertEqual(code, 0, err)
+                self.assertEqual(json.loads(out)['status'], 'cache_verified')
+                self.assertTrue(json.loads(out)['images_decoded_this_check'])
+        self.assertEqual(before, {p: p.read_bytes() for p in self.out.rglob('*') if p.is_file()})
+
+    def test_cli_profiles_do_not_relax_enforced_limits(self):
+        self.execute()
+        execution, preparation = self.resource_profiles()
+        remote = {'memory.max': str(128 * 1024**3), 'memory.high': str(80 * 1024**3), 'memory.swap.max': '0'}
+        with (patch('ferrep.resources.snapshot', return_value=remote),
+              patch.dict(os.environ, FERREP_PREPARATION_PROFILE=str(preparation))):
+            for args in [('--preparation-mode',), ('--resource-profile', execution)]:
+                code, _, err = self.cache_cli(*args)
+                self.assertEqual(code, 2)
+                self.assertIn('Enforced cgroup exceeds', err)
+            code, _, err = self.cache_cli('--resource-profile', preparation)
+            self.assertEqual(code, 2)
+            self.assertIn('scope differs', err)
+            with patch.dict(os.environ, FERREP_PREPARATION_PROFILE=''):
+                code, _, err = self.cache_cli('--preparation-mode')
+                self.assertEqual(code, 2)
+                self.assertIn('MVP requires', err)
+
+    def test_cli_conflicting_modes_and_corrupted_cache_fail(self):
+        self.execute()
+        execution, preparation = self.resource_profiles()
+        code, _, err = self.cache_cli('--resource-profile', execution, '--preparation-mode')
+        self.assertEqual(code, 2)
+        self.assertIn('not allowed with argument', err)
+        next((self.out / 'clips').rglob('*.jpg')).write_bytes(b'corrupted')
+        with patch.dict(os.environ, FERREP_PREPARATION_PROFILE=str(preparation)):
+            for args in [('--preparation-mode',), ('--resource-profile', execution)]:
+                code, _, err = self.cache_cli(*args)
+                self.assertEqual(code, 2)
+                self.assertIn('changed', err)
 
     def test_pause_resume_equals_continuous_cache_and_reuse_keeps_charge(self):
         self.assertEqual(self.execute(max_clips=2)['status'], 'paused')
