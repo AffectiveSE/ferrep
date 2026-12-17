@@ -19,3 +19,4 @@ The dictionary returned by `train_epoch` describes the completed epoch. It is ne
 
 To use the adapter on a prepared dataset, add
 `--adapter examples/api3/linear_rgb.py:LinearRGB --api-version 3` to `ferrep run`.
+See [adding a method](../../docs/adapter_api.md) for writing your own.

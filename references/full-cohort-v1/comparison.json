@@ -1,0 +1,687 @@
+{
+  "compatibility": [
+    {
+      "cost": "compatible",
+      "left": "6c6b3e55e2134ac8b3fcf46c7d97be1e",
+      "quality": "compatible",
+      "right": "72295aadfb3645859494754bfb10598f",
+      "same_allocation_policy": true,
+      "same_environment": true,
+      "same_evaluation_identity": true
+    }
+  ],
+  "notes": [
+    "Only authoritative outer costs are totalled; child preparation costs are not added again.",
+    "Historical v1 artifacts remain unchanged. Reading them does not qualify execution on a new core.",
+    "Point comparisons, not statistical significance or proof against dishonest adapters."
+  ],
+  "rows": [
+    {
+      "cost": {
+        "final_seconds": 31026.256176466995,
+        "maximum_seconds": 86400,
+        "method_measurement_seconds": 3613.006557312008,
+        "planning_seconds": 0.0,
+        "shared_preparation_seconds": 40372.558449854,
+        "total_seconds": 75011.821183633
+      },
+      "datasets": [
+        {
+          "epochs": 11,
+          "metrics": {
+            "accuracy": 0.625,
+            "confusion": [
+              [
+                0,
+                0,
+                12,
+                3,
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                32,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                2,
+                23,
+                3,
+                0,
+                4,
+                0
+              ],
+              [
+                0,
+                1,
+                1,
+                14,
+                8,
+                8,
+                0
+              ],
+              [
+                0,
+                3,
+                5,
+                5,
+                16,
+                3,
+                0
+              ],
+              [
+                0,
+                0,
+                5,
+                0,
+                2,
+                25,
+                0
+              ]
+            ],
+            "confusion_columns": [
+              "neutral",
+              "happy",
+              "sad",
+              "angry",
+              "fear",
+              "disgust",
+              "rejected"
+            ],
+            "coverage": 1.0,
+            "macro_f1": 0.5386791166675199,
+            "n": 176,
+            "recall": [
+              0.0,
+              1.0,
+              0.71875,
+              0.4375,
+              0.5,
+              0.78125
+            ],
+            "rejected": 0,
+            "support": [
+              16,
+              32,
+              32,
+              32,
+              32,
+              32
+            ],
+            "uar": 0.5729166666666666,
+            "uar_fraction": "55/96"
+          },
+          "name": "RAVDESS",
+          "selected": {
+            "epoch": 11,
+            "uar_fraction": "13/24"
+          }
+        },
+        {
+          "epochs": 11,
+          "metrics": {
+            "accuracy": 0.4780701754385965,
+            "confusion": [
+              [
+                51,
+                3,
+                6,
+                0,
+                11,
+                5,
+                0
+              ],
+              [
+                0,
+                75,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              [
+                27,
+                3,
+                16,
+                0,
+                13,
+                17,
+                0
+              ],
+              [
+                27,
+                12,
+                5,
+                6,
+                11,
+                15,
+                0
+              ],
+              [
+                27,
+                3,
+                11,
+                0,
+                23,
+                12,
+                0
+              ],
+              [
+                10,
+                11,
+                4,
+                0,
+                4,
+                47,
+                0
+              ]
+            ],
+            "confusion_columns": [
+              "neutral",
+              "happy",
+              "sad",
+              "angry",
+              "fear",
+              "disgust",
+              "rejected"
+            ],
+            "coverage": 1.0,
+            "macro_f1": 0.4304228038670933,
+            "n": 456,
+            "recall": [
+              0.6710526315789473,
+              0.9868421052631579,
+              0.21052631578947367,
+              0.07894736842105263,
+              0.3026315789473684,
+              0.618421052631579
+            ],
+            "rejected": 0,
+            "support": [
+              76,
+              76,
+              76,
+              76,
+              76,
+              76
+            ],
+            "uar": 0.4780701754385965,
+            "uar_fraction": "109/228"
+          },
+          "name": "CREMA-D",
+          "selected": {
+            "epoch": 10,
+            "uar_fraction": "25/54"
+          }
+        },
+        {
+          "epochs": 9,
+          "metrics": {
+            "accuracy": 0.6245194361384024,
+            "confusion": [
+              [
+                355,
+                27,
+                60,
+                69,
+                0,
+                0,
+                23,
+                0
+              ],
+              [
+                15,
+                437,
+                15,
+                21,
+                0,
+                0,
+                1,
+                0
+              ],
+              [
+                70,
+                24,
+                249,
+                24,
+                1,
+                0,
+                11,
+                0
+              ],
+              [
+                85,
+                20,
+                34,
+                277,
+                0,
+                0,
+                19,
+                0
+              ],
+              [
+                28,
+                2,
+                47,
+                42,
+                3,
+                0,
+                59,
+                0
+              ],
+              [
+                14,
+                1,
+                7,
+                5,
+                2,
+                0,
+                0,
+                0
+              ],
+              [
+                73,
+                3,
+                19,
+                55,
+                3,
+                0,
+                141,
+                0
+              ]
+            ],
+            "confusion_columns": [
+              "neutral",
+              "happy",
+              "sad",
+              "angry",
+              "fear",
+              "disgust",
+              "surprise",
+              "rejected"
+            ],
+            "coverage": 1.0,
+            "macro_f1": 0.46201870292260977,
+            "n": 2341,
+            "recall": [
+              0.6647940074906367,
+              0.8936605316973415,
+              0.6569920844327177,
+              0.6367816091954023,
+              0.016574585635359115,
+              0.0,
+              0.47959183673469385
+            ],
+            "rejected": 0,
+            "support": [
+              534,
+              489,
+              379,
+              435,
+              181,
+              29,
+              294
+            ],
+            "uar": 0.4783420935980216,
+            "uar_fraction": "71026002595334/148483697224065"
+          },
+          "name": "DFEW",
+          "selected": {
+            "epoch": 9,
+            "uar_fraction": "14178475855/28634707416"
+          }
+        }
+      ],
+      "method": "fan",
+      "run_id": "6c6b3e55e2134ac8b3fcf46c7d97be1e",
+      "schema": "ferrep.final-benchmark.v1",
+      "status": "valid"
+    },
+    {
+      "cost": {
+        "final_seconds": 32563.413961980026,
+        "maximum_seconds": 86400,
+        "method_measurement_seconds": 804.0767031750001,
+        "planning_seconds": 0.0,
+        "shared_preparation_seconds": 40372.558449854,
+        "total_seconds": 73740.04911500902
+      },
+      "datasets": [
+        {
+          "epochs": 89,
+          "metrics": {
+            "accuracy": 0.8636363636363636,
+            "confusion": [
+              [
+                12,
+                0,
+                4,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                32,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                28,
+                0,
+                4,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                1,
+                27,
+                3,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                8,
+                0,
+                24,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                2,
+                0,
+                1,
+                29,
+                0
+              ]
+            ],
+            "confusion_columns": [
+              "neutral",
+              "happy",
+              "sad",
+              "angry",
+              "fear",
+              "disgust",
+              "rejected"
+            ],
+            "coverage": 1.0,
+            "macro_f1": 0.865054463830417,
+            "n": 176,
+            "recall": [
+              0.75,
+              1.0,
+              0.875,
+              0.84375,
+              0.75,
+              0.90625
+            ],
+            "rejected": 0,
+            "support": [
+              16,
+              32,
+              32,
+              32,
+              32,
+              32
+            ],
+            "uar": 0.8541666666666666,
+            "uar_fraction": "41/48"
+          },
+          "name": "RAVDESS",
+          "selected": {
+            "epoch": 35,
+            "uar_fraction": "13/16"
+          }
+        },
+        {
+          "epochs": 89,
+          "metrics": {
+            "accuracy": 0.7412280701754386,
+            "confusion": [
+              [
+                57,
+                1,
+                13,
+                4,
+                1,
+                0,
+                0
+              ],
+              [
+                1,
+                72,
+                1,
+                0,
+                1,
+                1,
+                0
+              ],
+              [
+                12,
+                0,
+                59,
+                1,
+                3,
+                1,
+                0
+              ],
+              [
+                6,
+                0,
+                4,
+                66,
+                0,
+                0,
+                0
+              ],
+              [
+                6,
+                0,
+                30,
+                3,
+                32,
+                5,
+                0
+              ],
+              [
+                0,
+                2,
+                16,
+                4,
+                2,
+                52,
+                0
+              ]
+            ],
+            "confusion_columns": [
+              "neutral",
+              "happy",
+              "sad",
+              "angry",
+              "fear",
+              "disgust",
+              "rejected"
+            ],
+            "coverage": 1.0,
+            "macro_f1": 0.7420268603686663,
+            "n": 456,
+            "recall": [
+              0.75,
+              0.9473684210526315,
+              0.7763157894736842,
+              0.868421052631579,
+              0.42105263157894735,
+              0.6842105263157895
+            ],
+            "rejected": 0,
+            "support": [
+              76,
+              76,
+              76,
+              76,
+              76,
+              76
+            ],
+            "uar": 0.7412280701754386,
+            "uar_fraction": "169/228"
+          },
+          "name": "CREMA-D",
+          "selected": {
+            "epoch": 69,
+            "uar_fraction": "37/48"
+          }
+        },
+        {
+          "epochs": 89,
+          "metrics": {
+            "accuracy": 0.7317385732592909,
+            "confusion": [
+              [
+                377,
+                17,
+                45,
+                53,
+                8,
+                7,
+                27,
+                0
+              ],
+              [
+                4,
+                463,
+                4,
+                11,
+                3,
+                0,
+                4,
+                0
+              ],
+              [
+                42,
+                13,
+                295,
+                14,
+                7,
+                1,
+                7,
+                0
+              ],
+              [
+                46,
+                8,
+                12,
+                341,
+                13,
+                2,
+                13,
+                0
+              ],
+              [
+                18,
+                1,
+                27,
+                20,
+                63,
+                1,
+                51,
+                0
+              ],
+              [
+                12,
+                0,
+                2,
+                2,
+                5,
+                4,
+                4,
+                0
+              ],
+              [
+                51,
+                5,
+                16,
+                17,
+                31,
+                4,
+                170,
+                0
+              ]
+            ],
+            "confusion_columns": [
+              "neutral",
+              "happy",
+              "sad",
+              "angry",
+              "fear",
+              "disgust",
+              "surprise",
+              "rejected"
+            ],
+            "coverage": 1.0,
+            "macro_f1": 0.6162459260076574,
+            "n": 2341,
+            "recall": [
+              0.7059925093632958,
+              0.9468302658486708,
+              0.7783641160949868,
+              0.7839080459770115,
+              0.34806629834254144,
+              0.13793103448275862,
+              0.5782312925170068
+            ],
+            "rejected": 0,
+            "support": [
+              534,
+              489,
+              379,
+              435,
+              181,
+              29,
+              294
+            ],
+            "uar": 0.6113319375180388,
+            "uar_fraction": "60515217542553/98989131482710"
+          },
+          "name": "DFEW",
+          "selected": {
+            "epoch": 48,
+            "uar_fraction": "54737395567/85904122248"
+          }
+        }
+      ],
+      "method": "svfap",
+      "run_id": "72295aadfb3645859494754bfb10598f",
+      "schema": "ferrep.final-benchmark.v1",
+      "status": "valid"
+    }
+  ],
+  "schema": "ferrep.final-comparison.v1",
+  "status": "compatible",
+  "uar_differences_from_first": [
+    {
+      "CREMA-D": 0.2631578947368421,
+      "DFEW": 0.13298984392001723,
+      "RAVDESS": 0.28125
+    }
+  ]
+}

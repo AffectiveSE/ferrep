@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: >-
+  Cite the exact software version and its archive DOI when available.
+  This version has not been published yet and has no DOI.
+type: software
+title: "FERrep: an extensible benchmark for facial-expression recognition"
+authors:
+  - family-names: "Wróbel"
+    given-names: "Michał"
+version: "1.0.0rc1"
+abstract: >-
+  FERrep evaluates selected external facial-expression recognition methods
+  using explicit data and evaluation contracts, recorded preparation and
+  execution costs, resumable execution, auditable metrics, and comparison
+  with compatible saved reference reports without rerunning reference models.
+keywords:
+  - facial-expression recognition
+  - benchmarking
+  - reproducibility
+  - research software
+# The repository URL, ORCID, DOI and release date will be added when they are known.

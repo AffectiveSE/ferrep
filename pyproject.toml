@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ferrep"
-version = "0.10.1.dev1"
+version = "1.0.0rc1"
 description = "Experimental contracts and runner for extensible FER benchmarking"
 readme = "README.md"
 license = {file = "LICENSE"}
@@ -24,6 +24,7 @@ classifiers = [
 ferrep = "ferrep.cli:main"
 
 [tool.setuptools]
+include-package-data = false
 license-files = ["LICENSE", "LICENSES/Emotion-FAN.txt"]
 
 [tool.setuptools.packages.find]

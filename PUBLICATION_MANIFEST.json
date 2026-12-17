@@ -1,0 +1,821 @@
+{
+  "schema": "ferrep.publication-inventory.v1",
+  "publication_revision": "rc1",
+  "core_version": "1.0.0rc1",
+  "public_release_ready": false,
+  "exclusions": [
+    {
+      "scope": "datasets, weights, images, videos and archives of data",
+      "reason": "Supplied by the user"
+    },
+    {
+      "scope": "SVFAP implementation, source ZIP, weights and inherited-source notices",
+      "reason": "Unclear redistribution terms; see docs/licensing.md"
+    },
+    {
+      "scope": "CEFLNet implementation",
+      "reason": "No established redistribution terms"
+    },
+    {
+      "scope": "study configurations, logs and deployment scripts",
+      "reason": "Local paths and machine identifiers"
+    },
+    {
+      "scope": ".git, virtual environments and caches",
+      "reason": "Not part of the source"
+    }
+  ],
+  "license_review": {
+    "status": "affected_payload_excluded",
+    "scope": "Files listed here",
+    "unresolved_external": [
+      "Terms of the SVFAP files supplied by users"
+    ]
+  },
+  "ci_policy": "No CI; manual checks",
+  "external_only_sha256": [
+    "19816b764514abcf1e5f1af7e5dd8fcf509442d0d8b343bb97c7ee035958c8a2",
+    "19c11a6295729f36f83cb5fd10b1d692c5c50643974fd6e70ebebb4b6f4ca4f7",
+    "257d56b80d149955218a10ceda30a384b62d36efec5228a2e42249646c67b36a",
+    "27fb430a79ada615f9ad8ca45252ea61496a0e3f1271ceeda4e7142e6858c5b6",
+    "2e7cf8f9a3b292408c785a4ad736df38f3464c78e35997cda23f65e99c74226a",
+    "434368ebaddf5dbc44079e489c267b5b563f154de6bca1f50b312e88548637e6",
+    "4ec5f020d4aeccd99b45e6ad03b4c5e118625fa4848cf46bf1874791812a2732",
+    "565cfd27de087763c789353d90db632c75ee1ae4bd8742342f1b69ee223a2349",
+    "852cef2fbc1c0b0b0d3cf52e4433bc4e37f42a81dd842bb11f983c509b5c2138",
+    "99107bb3a401c1972a659f626ea6902a11c7ed7c52311f9c0cba83cd8f48f4c4",
+    "cb8f92500b26cdc1d740d9206d04e1c7bd2d959f4c24cef4337efce1e183709a",
+    "cf7f9c96eb6f486dd144934544ce88b85e2f91e156ab4294b2ab4ae64368d005",
+    "ddaeba2e559fd6e280ee14d3b8e93d36a2555709744c64915b090e29bcc84ffa"
+  ],
+  "files": [
+    {
+      "path": ".gitignore",
+      "bytes": 246,
+      "sha256": "550bbecfd683a6ad84eff304417fbbc83e309716b9af2e93bfe5644e0a58b8db",
+      "role": "project file"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "bytes": 2040,
+      "sha256": "1c6b1b850a1a2bd630c2510d2720aa88f833a30512efd5aa47b0f29755ac361f",
+      "role": "project file"
+    },
+    {
+      "path": "CITATION.cff",
+      "bytes": 834,
+      "sha256": "a2c81a7385e2907134d5111b878e23f850f54cb6257702c35f5fcbae08cc4556",
+      "role": "project file"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "bytes": 874,
+      "sha256": "702004ee150b7fc752a70420326fc3e146a1d5310a556e7c01dfd37c1e9a9ec8",
+      "role": "project file"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 1072,
+      "sha256": "bdee09664deb30965158933ebd9adea15b5acee4cb7084b2debddc0bbe52f493",
+      "role": "license"
+    },
+    {
+      "path": "LICENSES/Emotion-FAN.txt",
+      "bytes": 1086,
+      "sha256": "3ac3ec2921d890285b49786b30d5c0fd9f11bc9ed470ecdbadf2d5c4437715e9",
+      "role": "license"
+    },
+    {
+      "path": "MANIFEST.in",
+      "bytes": 4584,
+      "sha256": "c6ef699a3f4eb23a6876f207d1e600e496cb42c849bd140b08242279168d21d5",
+      "role": "project file"
+    },
+    {
+      "path": "README.md",
+      "bytes": 2889,
+      "sha256": "2e77a2d2de62e4ddf86239513124f43958c6b6d71be3f6b5ac40fd34d1fc0825",
+      "role": "project file"
+    },
+    {
+      "path": "SECURITY.md",
+      "bytes": 688,
+      "sha256": "e41715922d48950b67323e4bf2bf180322bca39a2fe0044ccb8297a77a26674b",
+      "role": "project file"
+    },
+    {
+      "path": "THIRD_PARTY.md",
+      "bytes": 1210,
+      "sha256": "fc14c687f376cbad76e933b9d80d8559ab41abb1da2f10dfc3189c028b752425",
+      "role": "project file"
+    },
+    {
+      "path": "config/resources/gpu-96g.json",
+      "bytes": 212,
+      "sha256": "53d9e07de2826d9b0ffe2f84e58ecbd3aad238b73a525e490ab95a81ea424feb",
+      "role": "resource profile"
+    },
+    {
+      "path": "config/resources/local.json",
+      "bytes": 201,
+      "sha256": "7bebc9693e774c1925e98e967569a506905488179e3e193cdf58f7f1863e8be4",
+      "role": "resource profile"
+    },
+    {
+      "path": "config/resources/preparation-32g.json",
+      "bytes": 213,
+      "sha256": "cac297f223190904cf1e2597a8cccef75cb1d1faed0acea88fe49393c7398f4c",
+      "role": "resource profile"
+    },
+    {
+      "path": "docs/README.md",
+      "bytes": 808,
+      "sha256": "7804ec3c57c78b59579b88bc0312adf4cde742d5718ba00106e528aec5d287f3",
+      "role": "documentation"
+    },
+    {
+      "path": "docs/adapter_api.md",
+      "bytes": 3132,
+      "sha256": "7730503b7f9f9636e71a371ecdb8952f6677cd3a405eabf5aa6767a08595d0cf",
+      "role": "documentation"
+    },
+    {
+      "path": "docs/contracts.md",
+      "bytes": 4274,
+      "sha256": "75f1f3cfaa9707dcb540266dc6027cd782225dbb3f100ae8b240acefb44e899e",
+      "role": "documentation"
+    },
+    {
+      "path": "docs/datasets.md",
+      "bytes": 3286,
+      "sha256": "ecce8be2871349f610c6228c4064ab974c6b120c032b63f4f4fbc49cd757a81b",
+      "role": "documentation"
+    },
+    {
+      "path": "docs/dependency-evidence.json",
+      "bytes": 17469,
+      "sha256": "e6396ee8099a6a1993a9a5a9628858a069ea4a3136bfe1a6997d380343eede67",
+      "role": "documentation"
+    },
+    {
+      "path": "docs/evaluation_calibration.md",
+      "bytes": 3245,
+      "sha256": "35fa9cc7f51508a7bf42a5d734730a2afeb2730b23873d195acf3ce16cf1cfd1",
+      "role": "documentation"
+    },
+    {
+      "path": "docs/final_benchmark.md",
+      "bytes": 5697,
+      "sha256": "d5aea09d668107afc50aadef14573da3f833e1ab00af93eb9e90de8c537e05d5",
+      "role": "documentation"
+    },
+    {
+      "path": "docs/gpu_suite.md",
+      "bytes": 2520,
+      "sha256": "f57785c55f23919cc269b3f09ca6928b81ef9509064d7d012688b787e3a5da4d",
+      "role": "documentation"
+    },
+    {
+      "path": "docs/installation.md",
+      "bytes": 2598,
+      "sha256": "fa634a5818716b423d9ba51390186c17af28290e4e5bb5b83129772556f352b7",
+      "role": "documentation"
+    },
+    {
+      "path": "docs/license-evidence.json",
+      "bytes": 2382,
+      "sha256": "b7eaf0f23a82a94141b67113e744608fcc2d8bebfced2b0638ec0f9b69f7cce7",
+      "role": "documentation"
+    },
+    {
+      "path": "docs/licensing.md",
+      "bytes": 3731,
+      "sha256": "e940b482ddc0e399a20947eab89ce0d564620bdadef14ef76ed646b58b897f3c",
+      "role": "documentation"
+    },
+    {
+      "path": "docs/phased_benchmark.md",
+      "bytes": 3517,
+      "sha256": "b2934ce6d0a0396c302da317e11d66f67e645674dc61960002d92f46135ef7f6",
+      "role": "documentation"
+    },
+    {
+      "path": "docs/preparation.md",
+      "bytes": 4478,
+      "sha256": "5c5866c112a9e50d4d38ebe452fc83ae0a18423e42d8d65bb6155cd8bb2e0c23",
+      "role": "documentation"
+    },
+    {
+      "path": "docs/prepared_models.md",
+      "bytes": 3809,
+      "sha256": "5f945ef3d65a63eb454d284df6b25dd0e43f9368f5cf85a1ee4e6008a3d1c8d1",
+      "role": "documentation"
+    },
+    {
+      "path": "docs/release_status.md",
+      "bytes": 1606,
+      "sha256": "3d1384ef1c0af2a73f035721d34f53838179d07756b232712bd73ca07eb66452",
+      "role": "documentation"
+    },
+    {
+      "path": "docs/releasing.md",
+      "bytes": 2948,
+      "sha256": "9ef188f040f90f584162126289db882cd9bee182667994288141ba35793dd6b3",
+      "role": "documentation"
+    },
+    {
+      "path": "docs/user_guide.md",
+      "bytes": 2679,
+      "sha256": "2d52bba7211b705b7f74d435d49eb7a05f1c1bf819cd3719717984b6522d3a82",
+      "role": "documentation"
+    },
+    {
+      "path": "examples/api3/README.md",
+      "bytes": 925,
+      "sha256": "847c93f85b3227b251cb460797b9446b3b729f0f9088a00dd434a2b4fa2414d4",
+      "role": "example"
+    },
+    {
+      "path": "examples/api3/check_interface.py",
+      "bytes": 2990,
+      "sha256": "1bcd76b06f989c022d73d57a4a8465d934e4f4d116802c60f64847bbb6a76ffa",
+      "role": "example"
+    },
+    {
+      "path": "examples/api3/linear_rgb.py",
+      "bytes": 4318,
+      "sha256": "3a5875143afd6b4bd4d23bc3a7656ba873d2ff5feb19eabefbab53db38e37ab9",
+      "role": "example"
+    },
+    {
+      "path": "examples/prepared/rgb_centroid.py",
+      "bytes": 2637,
+      "sha256": "3511b104cb43513f6ff0960555980710ed2d3f9469a8ea4251e83473365293c9",
+      "role": "example"
+    },
+    {
+      "path": "examples/synthetic/README.md",
+      "bytes": 1564,
+      "sha256": "605fc188bed785aeef0952e67f69c45b88a0e1db6e36d312c1a9f592c153e08b",
+      "role": "example"
+    },
+    {
+      "path": "examples/synthetic/custom_method/centroid.py",
+      "bytes": 1829,
+      "sha256": "78b220c3ec172c88941bc45704b13e20da668dd4f7e8d8f26f23418bdbc87e53",
+      "role": "example"
+    },
+    {
+      "path": "examples/synthetic/custom_method/constant.py",
+      "bytes": 576,
+      "sha256": "80361bfbe44e5693b541eb1c1583282c55f265ec59c703ffdcfc6d81a677da94",
+      "role": "example"
+    },
+    {
+      "path": "examples/synthetic/make_inputs.py",
+      "bytes": 1191,
+      "sha256": "ae708fbf2d2d52f38cffdf4c365e0ccd408d1b993ba4ff8c5c0a4406d644e734",
+      "role": "example"
+    },
+    {
+      "path": "integrations/fan/LICENSE-Emotion-FAN.txt",
+      "bytes": 1086,
+      "sha256": "3ac3ec2921d890285b49786b30d5c0fd9f11bc9ed470ecdbadf2d5c4437715e9",
+      "role": "optional method adapter"
+    },
+    {
+      "path": "integrations/fan/README.md",
+      "bytes": 2069,
+      "sha256": "f515ea764f7ecf2c860400d9dd8f540934c7a463f38ef548bd1ef9dcfe712677",
+      "role": "optional method adapter"
+    },
+    {
+      "path": "integrations/fan/adapter.py",
+      "bytes": 16871,
+      "sha256": "6a800325222309c45a721ff60262b6aff4326dc2147b8d18d2c4be3e5b1bd44b",
+      "role": "optional method adapter"
+    },
+    {
+      "path": "integrations/fan/check.py",
+      "bytes": 6438,
+      "sha256": "f07dae7af7f8370ae7516a25b34fbc7979ba9a260317a70224a8e72f9e6e25c3",
+      "role": "optional method adapter"
+    },
+    {
+      "path": "integrations/svfap/README.md",
+      "bytes": 2289,
+      "sha256": "f9f320c9b7ad42f912d2fe257bce95c529fde1af1b5de7dc79e4de0c7353a269",
+      "role": "optional method adapter"
+    },
+    {
+      "path": "integrations/svfap/adapter.py",
+      "bytes": 2793,
+      "sha256": "486269fe60d6b5d33c627b675ca09d7f27bbea0843aa2f2aee39e78eeeb36b98",
+      "role": "optional method adapter"
+    },
+    {
+      "path": "integrations/svfap/check.py",
+      "bytes": 6063,
+      "sha256": "bd4ee0ec673fb6f70119dce72c35b19acb50aab56d9399da4b3aec0d1a5a97a9",
+      "role": "optional method adapter"
+    },
+    {
+      "path": "integrations/svfap/prepare_assets.py",
+      "bytes": 1149,
+      "sha256": "f260fa0e2ab6584ec9ca4a115424459cdd012c1e5c86bc6a7e0759f3c8c25769",
+      "role": "optional method adapter"
+    },
+    {
+      "path": "pyproject.toml",
+      "bytes": 968,
+      "sha256": "96e46b2c1604e76b4e2cca37fa0381f2420679236fae9f731724aa6e4f1a9cf8",
+      "role": "project file"
+    },
+    {
+      "path": "references/README.md",
+      "bytes": 194,
+      "sha256": "7043475de0117982d55761c003466619c9e0ab6394156af6b29b4deaa73587a3",
+      "role": "saved reference results"
+    },
+    {
+      "path": "references/full-cohort-v1/CREMA-D-protocol.json",
+      "bytes": 2161,
+      "sha256": "d45ee6daabeebb33c790ffcb576643ab2a13a0cacae509d13d2910c70966d6a3",
+      "role": "saved reference results"
+    },
+    {
+      "path": "references/full-cohort-v1/DFEW-protocol.json",
+      "bytes": 2188,
+      "sha256": "ea4903f1e8dfdfa11e780b82b3a2ec4f60d1ac8ada5c1d9580713fb8695e5b63",
+      "role": "saved reference results"
+    },
+    {
+      "path": "references/full-cohort-v1/RAVDESS-protocol.json",
+      "bytes": 2159,
+      "sha256": "c2445a2de967d0e42bb225ca2aa73030db74d9635bcdf53ec99bbef4d6ba2313",
+      "role": "saved reference results"
+    },
+    {
+      "path": "references/full-cohort-v1/README.md",
+      "bytes": 1916,
+      "sha256": "6926596ed30081221a52cb8cbf688e8954f95fca59b33cd5d90d1ffafe28b845",
+      "role": "saved reference results"
+    },
+    {
+      "path": "references/full-cohort-v1/SHA256SUMS",
+      "bytes": 818,
+      "sha256": "58375fb0089d682d96d6324934306c663fc08de8810e780a58e93b3a05155834",
+      "role": "saved reference results"
+    },
+    {
+      "path": "references/full-cohort-v1/comparison.json",
+      "bytes": 15057,
+      "sha256": "3e3b4ed2adcc9da93897363dfab6561103c916171e85f18b12c1325b66fb070c",
+      "role": "saved reference results"
+    },
+    {
+      "path": "references/full-cohort-v1/fan-cost.json",
+      "bytes": 233,
+      "sha256": "74714e4bfdde5f44c32f7c23b437d781786c582e3f010facb80435612e72af3c",
+      "role": "saved reference results"
+    },
+    {
+      "path": "references/full-cohort-v1/fan.json",
+      "bytes": 1982632,
+      "sha256": "838327415bbeb9f4dca3206df06437d6601e2442761c4b630463314024a9f200",
+      "role": "saved reference results"
+    },
+    {
+      "path": "references/full-cohort-v1/metrics.json",
+      "bytes": 1412,
+      "sha256": "49089b5c6642c545225c7460c04eeec6e58f26a08d05597aa073c3d5313bc3e5",
+      "role": "saved reference results"
+    },
+    {
+      "path": "references/full-cohort-v1/provenance.json",
+      "bytes": 2159,
+      "sha256": "0a49c95ad1842eed62dafbf262d5c4117a7420b1f7de5cb16ff8c4a324012582",
+      "role": "saved reference results"
+    },
+    {
+      "path": "references/full-cohort-v1/svfap-cost.json",
+      "bytes": 235,
+      "sha256": "7c108d15f9b6be9c55e6f84adedb8d3fbeede977b3636684bbd713ceb9135232",
+      "role": "saved reference results"
+    },
+    {
+      "path": "references/full-cohort-v1/svfap.json",
+      "bytes": 2521017,
+      "sha256": "13682fd17b7986aec5182b49866e9ed4b978fbe575faab9a45ea07aaf05b2d9d",
+      "role": "saved reference results"
+    },
+    {
+      "path": "release/metadata-draft.json",
+      "bytes": 1826,
+      "sha256": "24e720cae8231efd938d8d95f46da2203178b60b3bb29223a29cfa5e30086c82",
+      "role": "release metadata"
+    },
+    {
+      "path": "requirements/build.txt",
+      "bytes": 33,
+      "sha256": "de4bba04099c8ce8f6bf5d19f4a1e8f3f3edc556e76d5dd4768b2868f34eecaf",
+      "role": "optional dependencies"
+    },
+    {
+      "path": "requirements/cuda-cu126.txt",
+      "bytes": 96,
+      "sha256": "51d9db144985eaccedf7b9a128d374a69759c51bd607c68d7b9d6af7f347e5b8",
+      "role": "optional dependencies"
+    },
+    {
+      "path": "requirements/fan.txt",
+      "bytes": 79,
+      "sha256": "c0ea7202b3a1673dd660c5307e88ba28a344cea4a040c2e7531d3ef989124010",
+      "role": "optional dependencies"
+    },
+    {
+      "path": "requirements/images.txt",
+      "bytes": 15,
+      "sha256": "65eeaf46c99ca7d330f96a0e4ffd9b81785b3a45f1cffde4a933dad8465b856c",
+      "role": "optional dependencies"
+    },
+    {
+      "path": "requirements/release-check.txt",
+      "bytes": 71,
+      "sha256": "16bea7c430ecd364d7d19fbd152608696fa799eb4e2e0fc447c5e2bb488c8808",
+      "role": "optional dependencies"
+    },
+    {
+      "path": "requirements/svfap.txt",
+      "bytes": 64,
+      "sha256": "dbebd63057a1e0ab562eba45706a0ff7a53c019939dca42259a7569f9b4beb2e",
+      "role": "optional dependencies"
+    },
+    {
+      "path": "requirements/video.txt",
+      "bytes": 80,
+      "sha256": "c1c44940cfb8185203cbd285af17f41f20d4bd4087c8196efb71808a303f870e",
+      "role": "optional dependencies"
+    },
+    {
+      "path": "scripts/build_release.py",
+      "bytes": 12657,
+      "sha256": "1ed9fe3a704a3232b0445367b2907e717b99b8e945e0b6d58f4c4b8d35305b14",
+      "role": "tooling"
+    },
+    {
+      "path": "scripts/check_citation.py",
+      "bytes": 1721,
+      "sha256": "f9aca8559f9d0835d9dd2928bd79071ce61b99a5320cc05b0722f30becb38539",
+      "role": "tooling"
+    },
+    {
+      "path": "scripts/prepare_archive.py",
+      "bytes": 4850,
+      "sha256": "ee47df04c3fa5dcefd295a0231cea4a24a596806d1872c425ac2d285fc02684f",
+      "role": "tooling"
+    },
+    {
+      "path": "scripts/run_bounded.sh",
+      "bytes": 595,
+      "sha256": "d194e96eeab1b01f8d7522a2564ef9595af021673319cecff3ddac5da2c1979a",
+      "role": "tooling"
+    },
+    {
+      "path": "scripts/verify_tree.py",
+      "bytes": 3754,
+      "sha256": "ade224906b8c6c90cdcf601aee255f6b6bd503eaa5d8e9efbc90b8c9294f6d99",
+      "role": "tooling"
+    },
+    {
+      "path": "src/ferrep/__init__.py",
+      "bytes": 100,
+      "sha256": "61f45408dbb01bcfe02866b1f48366e18a68dcb6de16428aaac85afa9f2b477d",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/__main__.py",
+      "bytes": 30,
+      "sha256": "6d8b7d7846a845059d7a3107143f11131f63c5511d669b44085b15ec5e3d2279",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/adapter.py",
+      "bytes": 2094,
+      "sha256": "256dc993b89e8e14b1fd61fd6e16f51d3cae92137b457413b60c772b28a810cc",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/allocation.py",
+      "bytes": 10231,
+      "sha256": "0fc873cf778c41ffbf59b2011f1d828e8e950cbe36f5425deaf55e548a251e5c",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/binary_state.py",
+      "bytes": 2515,
+      "sha256": "c244d5fd5e908c9d37c39c604b95ce70da0d830bbaa6ef617d3a33344f015734",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/calibration.py",
+      "bytes": 19251,
+      "sha256": "7dd597efe8bf1d6c8cd295481636b0fff13cadab03fef81d8723793ffb446f6e",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/cli.py",
+      "bytes": 29841,
+      "sha256": "50d33e140c6869899846578e12d2a519054a8435d588a5ccf804c79021a88837",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/contracts.py",
+      "bytes": 10805,
+      "sha256": "55460d64d711b8a59e5ffb906800a66fc625be0776fbe8b500d3f1d0b906ed0b",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/cremad.py",
+      "bytes": 8104,
+      "sha256": "eaefe7141cd8bf9445b1e71a2e3b600a6e21a8e26e5b5a028f884366dd38ddad",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/dfew.py",
+      "bytes": 11751,
+      "sha256": "689c5862658356b6d57b2c3cf664e6fa4fd421ac3a328b3c768659ab0f047997",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/environments/qualified.json",
+      "bytes": 838,
+      "sha256": "b584b238291dd7e001b3eec3e52f93d65b73d9194f0cd68067e2aac7705cbadb",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/final_budget.py",
+      "bytes": 5558,
+      "sha256": "282de3b7be4d452fa507b206097b4fef2732d088cfca61c87f2be57d9eed64e7",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/final_budget_legacy.py",
+      "bytes": 4118,
+      "sha256": "38c708564313f392b6f96fe251a85a0e28edc72e18dc5bbda132c1a238e18300",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/final_report.py",
+      "bytes": 9411,
+      "sha256": "0d589a3de423d70a95c78d50f6a6ae7583d7302e339f2d8f03c66190631e88ef",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/final_run.py",
+      "bytes": 12948,
+      "sha256": "07b8d495f6b64b7b0b35d92d3c53d7ed44bfe247ac157c14982e7b44733ca75c",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/frame_backend.py",
+      "bytes": 10178,
+      "sha256": "34348fea2324a4ff80d5862639b66661c4d0070a58e6df6014067ae4e38621f0",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/installation.py",
+      "bytes": 5470,
+      "sha256": "ea3eb77e6e55e289fbcd66f63c903a6868b2ef06c9d33d56584e9343a4bcdab4",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/media.py",
+      "bytes": 8025,
+      "sha256": "35e7117dbf7c3cd56180a629e54c15571d5c97ce49f4317d8a2cad86690f9bf6",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/metrics.py",
+      "bytes": 2604,
+      "sha256": "e00e1647c76ec3c18c2675ad1e7ee5520dc5c8941e74a98d013d0948a21c14db",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/native_face.py",
+      "bytes": 2361,
+      "sha256": "6484c23bea07b4f9fe0093d147c90f378177a0ebcc780af136560d7cbd925c1b",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/notices/Emotion-FAN.txt",
+      "bytes": 1086,
+      "sha256": "3ac3ec2921d890285b49786b30d5c0fd9f11bc9ed470ecdbadf2d5c4437715e9",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/phased_suite.py",
+      "bytes": 16465,
+      "sha256": "74a288e918eb678d5acdf167d013416c97260dd0c6556a5cd635409338369c08",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/phases.py",
+      "bytes": 2625,
+      "sha256": "1cdb5668b09e44d8dd0e139c5012ef433b0617fb4940541855198bacb7c11cbd",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/preparation.py",
+      "bytes": 6133,
+      "sha256": "8facca330df8f35d8f50a0c1b7a775de4e59ed3e124bd02d0d87728d165495cf",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/preparation_compat.py",
+      "bytes": 2351,
+      "sha256": "90acc03d1adf133ff94c4d6cc4965ee2e9dc5d721f62a3d171df60a02ba48e33",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/prepare_executor.py",
+      "bytes": 13355,
+      "sha256": "80042dd71773ca04c6691e087b99e6e7c6e05f88146141e60001e43ab85a0dd0",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/prepared_cache.py",
+      "bytes": 7905,
+      "sha256": "9073331b23579d9582167a2f0596f4f3d7b1c1c0c8d8ccf87cf6fe179a56a6f7",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/prepared_inputs.py",
+      "bytes": 9285,
+      "sha256": "3af0dcfef5cf6ae7f90678e34faaf4d2bf880312e43285a84c1318999130d022",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/prior_cost.py",
+      "bytes": 14337,
+      "sha256": "adced4f457225792e91c0777ee45c885ea738ea8cb24f6b95f196934a5d6d44d",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/profiles/cremad-benchmark24.json",
+      "bytes": 1815,
+      "sha256": "48a071faf4f62f91f42b3daf60c358782d782acd3e001b876935ecafed08a63e",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/profiles/dfew-benchmark24.json",
+      "bytes": 2416,
+      "sha256": "943344ffd495ec4bd8683e49fbe58a50a4d7ee56c6f7292502d4ea4720709324",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/profiles/ravdess-benchmark24.json",
+      "bytes": 679,
+      "sha256": "54b62b6d35df13f92129a767928fd3587089ff0cc3cd7d0baf523165d1aee652",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/ravdess.py",
+      "bytes": 10103,
+      "sha256": "a6888f6c13ef5d08bbeab7fe7246aa6a2431816b499c2efd80219fec6c0a842c",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/resources.py",
+      "bytes": 7640,
+      "sha256": "3148e9afdda7965cdc57adc605d927a35d0b608cc199dca46581c9d59503348b",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/results.py",
+      "bytes": 8611,
+      "sha256": "0867a433031d3508bf26d3f0a68d903e10032bfb3e51e4e4e81669c36d091fad",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/runner.py",
+      "bytes": 11053,
+      "sha256": "61a54d9799cecf8f5b0999f7489f5296985ccc8259830c4a648706ffd1157518",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/sequences.py",
+      "bytes": 4096,
+      "sha256": "6d840b16a1adeff631d50a33b004014603e8b9816f462e71ec0cb027858213ad",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/storage.py",
+      "bytes": 2547,
+      "sha256": "80de5af338bf372835a996c119f45003c56cc98340564f794c8d310637b108d5",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/suite.py",
+      "bytes": 19141,
+      "sha256": "a4afadf1a0c4c9f8297e4d4b18b89e6375de7623af759c4f9017a0484732f256",
+      "role": "benchmark core"
+    },
+    {
+      "path": "src/ferrep/worker.py",
+      "bytes": 7460,
+      "sha256": "6fa346704e14e49d4f1f10c0ca6dcab3c126592de9575ebf8f3dfbcea9d92f59",
+      "role": "benchmark core"
+    },
+    {
+      "path": "studies/full-cohort-v1/README.md",
+      "bytes": 660,
+      "sha256": "d44d4d60f7ce8eebd2499c122603b775e14ddd9b562f107477137e28b1f0339a",
+      "role": "study description"
+    },
+    {
+      "path": "tests/core/test_binary_suite.py",
+      "bytes": 11608,
+      "sha256": "e1f72003afb52ab04e805246d521bfde4b34ddaf4f529cd2472fa2356dbe2ae2",
+      "role": "tests"
+    },
+    {
+      "path": "tests/core/test_core.py",
+      "bytes": 10049,
+      "sha256": "4b6b745efd21bb610dd42acc0db6634b991256c81a0059e14ef0930317f750b6",
+      "role": "tests"
+    },
+    {
+      "path": "tests/core/test_evaluation_calibration.py",
+      "bytes": 13243,
+      "sha256": "9e334f0207f9f8b20b7ccb7a3c082e52a74f35a34cb66cd1b913b036d228216b",
+      "role": "tests"
+    },
+    {
+      "path": "tests/core/test_external_svfap.py",
+      "bytes": 6578,
+      "sha256": "8f42c9056f484b7ffbfc34ab7ac3c552a4c543fd08aba93c35db74a82021e3c0",
+      "role": "tests"
+    },
+    {
+      "path": "tests/core/test_final_public.py",
+      "bytes": 21207,
+      "sha256": "f75234064a7a211342fc7ba241df4d4e0112f90b277130087a7c6f4ad8178d8c",
+      "role": "tests"
+    },
+    {
+      "path": "tests/core/test_gpu_startup.py",
+      "bytes": 7245,
+      "sha256": "985caba940a910518ba415a3c77c7f72a93bb760c5699b60a5b9f832868a463a",
+      "role": "tests"
+    },
+    {
+      "path": "tests/core/test_ingestion.py",
+      "bytes": 12150,
+      "sha256": "b2f0cac41958f046cca000bd94a52d700f0e6880fb967ad5ddd27c4f4f5f9d6f",
+      "role": "tests"
+    },
+    {
+      "path": "tests/core/test_installation.py",
+      "bytes": 7296,
+      "sha256": "39fb36f9bbd9a740a0dadf4059f497b56b047ec56358373a3516b85f00f2ccc0",
+      "role": "tests"
+    },
+    {
+      "path": "tests/core/test_media.py",
+      "bytes": 10086,
+      "sha256": "1d2c3f07fc25b0671ec4ec9e33a5b9552279e12ae7818fd4161c8145e0b48a4a",
+      "role": "tests"
+    },
+    {
+      "path": "tests/core/test_phased_budget.py",
+      "bytes": 12998,
+      "sha256": "c44f853a07d41723cd75cca8c00c486de9543f350fb48476a35d0f6530a2ca59",
+      "role": "tests"
+    },
+    {
+      "path": "tests/core/test_preparation_resources.py",
+      "bytes": 7232,
+      "sha256": "cc7aac2b23846b7d6921387034cf43c9b3107df0a9431c220f572394bc09745d",
+      "role": "tests"
+    },
+    {
+      "path": "tests/core/test_prepared_cache.py",
+      "bytes": 16974,
+      "sha256": "fb6edfd6f7065cddbb593cfb732b67abd25cfe1ce5e7d7665d977c9f0b0626ef",
+      "role": "tests"
+    },
+    {
+      "path": "tests/core/test_prepared_run.py",
+      "bytes": 11984,
+      "sha256": "e23f7fe88be94484fcc2e4ca2c8905fac5772a210e12decdb0e68fe988f4438b",
+      "role": "tests"
+    },
+    {
+      "path": "tests/core/test_public_references.py",
+      "bytes": 1404,
+      "sha256": "7b31910ee1387afbd5637394ea80eab74442edc630eef15c49a418eecf306864",
+      "role": "tests"
+    }
+  ]
+}

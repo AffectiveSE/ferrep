@@ -1,0 +1,36 @@
+{
+  "contains": "Per-clip dataset IDs/labels/groups, predictions, metrics, histories, hashes, resource and timing evidence; no images, weights or model implementations",
+  "environment_disclosure": "The original GPU UUID, CPU model/affinity, package versions and resource counters are retained to preserve exact environment identity. No credentials, account names, hostnames, absolute host paths or source media were found in these two reports.",
+  "files": [
+    {
+      "export_sha256": "838327415bbeb9f4dca3206df06437d6601e2442761c4b630463314024a9f200",
+      "original_core": {
+        "source_sha256": "3c538d8fdfea26ab12ff1ac1e578987fcecf7d1def5a958eea77dabae3e03bef",
+        "version": "0.8.2.dev1"
+      },
+      "path": "fan.json",
+      "source_sha256": "838327415bbeb9f4dca3206df06437d6601e2442761c4b630463314024a9f200",
+      "transformation": "none; byte-identical sealed original"
+    },
+    {
+      "export_sha256": "13682fd17b7986aec5182b49866e9ed4b978fbe575faab9a45ea07aaf05b2d9d",
+      "original_core": {
+        "source_sha256": "3c538d8fdfea26ab12ff1ac1e578987fcecf7d1def5a958eea77dabae3e03bef",
+        "version": "0.8.2.dev1"
+      },
+      "path": "svfap.json",
+      "source_sha256": "13682fd17b7986aec5182b49866e9ed4b978fbe575faab9a45ea07aaf05b2d9d",
+      "transformation": "none; byte-identical sealed original"
+    }
+  ],
+  "limitations": [
+    "One seed; RAVDESS 4 and CREMA-D 19 test subjects; DFEW fold 1 with actor/movie identities unknown",
+    "Test outcomes were previously exposed",
+    "Transfer, installation and upstream pretraining excluded from the preparation-inclusive measured scope",
+    "Preserved reports require exact evaluation identity for compatible quality comparison; merely matching dataset names is insufficient",
+    "Fresh preparation may create a different cache/protocol identity. Create a new reference collection or supply the original authorized cache; do not rewrite hashes to force compatibility"
+  ],
+  "schema": "ferrep.reference-export.v1",
+  "scope": "Historical full-cohort diagnostic study; one seed; no claim of fresh blinded or five-fold evaluation",
+  "status": "audited_originals"
+}

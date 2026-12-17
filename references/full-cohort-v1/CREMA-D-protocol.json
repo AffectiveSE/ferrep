@@ -1,0 +1,61 @@
+{
+  "coverage": {
+    "test": {
+      "ids_sha256": "b44bc7db98a36bf38fe457111627edc1a5561f8de51e36c885b7d0aab9d6c1eb",
+      "rejected": 0,
+      "total": 456,
+      "usable": 456,
+      "usable_frames": 32790
+    },
+    "train": {
+      "ids_sha256": "1b6245fbd8656d2b96712786c702d02db838b07d7b576f38a9a362fe41c280b2",
+      "rejected": 0,
+      "total": 1296,
+      "usable": 1296,
+      "usable_frames": 94476
+    },
+    "validation": {
+      "ids_sha256": "1649e343ad4b01d150b02b1f9f487c6757c02c485f1992123b387ef3707d4e67",
+      "rejected": 0,
+      "total": 432,
+      "usable": 432,
+      "usable_frames": 32977
+    }
+  },
+  "note": "Reference identity, not a command to execute the old method/epoch allocation",
+  "protocol": {
+    "classes": [
+      "neutral",
+      "happy",
+      "sad",
+      "angry",
+      "fear",
+      "disgust"
+    ],
+    "cost_scope": "recorded_source_preparation_plus_method_execution",
+    "data_id": "b6addf05c986c7e550b545baf44108eee22acecc2ff9079584cbe7ea6590f7d6",
+    "epochs": 11,
+    "evaluation_policy": {
+      "budget_policy_sha256": "1150715aae0873941b17d88342e45712473cd44ac2f5030bf57aea7c6d9b81f8",
+      "recipe_policy": "prespecified_method_specific_training",
+      "rejection_policy": "retain_in_denominator",
+      "schema": "ferrep.evaluation-policy.v1",
+      "study_sha256": "aa7a5fa67f0e031fbe1e97cf863a7b2ec28bd268d40963ae161a8f210be1a123",
+      "transform_policy_sha256": "5d3f7abc57624805406ec559463d29e55cc801c73ed0355bec1b41a97b1e09b9"
+    },
+    "evaluator": "ferrep.single-label.v1",
+    "max_seconds": 86400,
+    "mode": "train_eval",
+    "preparation": {
+      "cache_id": "60b0228e9504fd0fe7a4931dc85150fc3ea0e41a641bcd375c900228f77c69c4",
+      "group_semantics": "known_subject",
+      "plan_id": "f77d2176cbf157c6f278d868edf4de35b25c31bcf37b0c2960686448ac776810",
+      "source_data_id": "9f0556d938397e4b0fcaa0657014ebc2448074a9b6293569533631971833694f"
+    },
+    "purpose": "benchmark",
+    "schema": "ferrep.protocol.v3",
+    "seed": 20261117,
+    "selection": "max_validation_uar_first_tie",
+    "test_set_id": "8edbf6f3a1bf0eb4db8f93d99bd3f9e2fd352e090b89da519c671fd6e27e0701"
+  }
+}

@@ -1,3 +1,3 @@
 """Dependency-free experimental benchmark core. No model imports here."""
 
-__version__ = "0.10.1.dev1"
+__version__ = "1.0.0rc1"

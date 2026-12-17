@@ -1,0 +1,68 @@
+[
+  {
+    "accuracy": 0.625,
+    "coverage": 1.0,
+    "dataset": "RAVDESS",
+    "epochs": 11,
+    "macro_f1": 0.5386791166675199,
+    "method": "fan",
+    "n": 176,
+    "selected_epoch": 11,
+    "uar": 0.5729166666666666
+  },
+  {
+    "accuracy": 0.4780701754385965,
+    "coverage": 1.0,
+    "dataset": "CREMA-D",
+    "epochs": 11,
+    "macro_f1": 0.4304228038670933,
+    "method": "fan",
+    "n": 456,
+    "selected_epoch": 10,
+    "uar": 0.4780701754385965
+  },
+  {
+    "accuracy": 0.6245194361384024,
+    "coverage": 1.0,
+    "dataset": "DFEW",
+    "epochs": 9,
+    "macro_f1": 0.46201870292260977,
+    "method": "fan",
+    "n": 2341,
+    "selected_epoch": 9,
+    "uar": 0.4783420935980216
+  },
+  {
+    "accuracy": 0.8636363636363636,
+    "coverage": 1.0,
+    "dataset": "RAVDESS",
+    "epochs": 89,
+    "macro_f1": 0.865054463830417,
+    "method": "svfap",
+    "n": 176,
+    "selected_epoch": 35,
+    "uar": 0.8541666666666666
+  },
+  {
+    "accuracy": 0.7412280701754386,
+    "coverage": 1.0,
+    "dataset": "CREMA-D",
+    "epochs": 89,
+    "macro_f1": 0.7420268603686663,
+    "method": "svfap",
+    "n": 456,
+    "selected_epoch": 69,
+    "uar": 0.7412280701754386
+  },
+  {
+    "accuracy": 0.7317385732592909,
+    "coverage": 1.0,
+    "dataset": "DFEW",
+    "epochs": 89,
+    "macro_f1": 0.6162459260076574,
+    "method": "svfap",
+    "n": 2341,
+    "selected_epoch": 48,
+    "uar": 0.6113319375180388
+  }
+]

@@ -1,6 +1,7 @@
 """Tests of the SVFAP adapter with a synthetic implementation."""
 import hashlib
 import importlib.util
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -115,6 +116,21 @@ class ExternalSVFAPTests(unittest.TestCase):
             self.assertNotEqual(p.returncode, 0)
             self.assertIn('Unexpected external asset bytes', p.stderr)
             self.assertFalse(output.exists())
+
+    def test_distribution_guard_rejects_renamed_external_bytes(self):
+        spec = importlib.util.spec_from_file_location('distribution_guard_test', ROOT / 'scripts/verify_tree.py')
+        verify_tree = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(verify_tree)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            body = b'fixture external-only source'
+            digest = hashlib.sha256(body).hexdigest()
+            (root / 'renamed.py').write_bytes(body)
+            (root / 'PUBLICATION_MANIFEST.json').write_text(json.dumps(dict(
+                schema='ferrep.publication-inventory.v1', external_only_sha256=[digest],
+                files=[dict(path='renamed.py', bytes=len(body), sha256=digest)])))
+            with self.assertRaisesRegex(ValueError, 'External-only asset'):
+                verify_tree.verify(root)
 
 
 if __name__ == '__main__':

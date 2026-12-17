@@ -33,7 +33,8 @@ full path to the command. Other limits can be set with a [profile](docs/installa
 
 ## Usage
 
-Start with the [synthetic example](examples/synthetic/README.md), which needs no dataset.
+Start with the [user guide](docs/user_guide.md) and the [synthetic example](examples/synthetic/README.md), which
+needs no dataset. All documents are listed in the [documentation index](docs/README.md).
 
 For a real dataset:
 
@@ -46,14 +47,25 @@ For a real dataset:
 
 Formats, identifiers and rules for comparing results are described in [contracts](docs/contracts.md).
 
+## Saved results
+
+The [references](references/README.md) contain the reports of FAN and SVFAP on RAVDESS, CREMA-D and DFEW. A new
+method can be compared with them without running FAN or SVFAP.
+
 ## Tests
 
 ```bash
 bash scripts/run_bounded.sh python3 -m unittest discover -s tests/core -v
 ```
 
+## Status
+
+Version 1.0.0rc1 is a release candidate, see [release status](docs/release_status.md) and the
+[changelog](CHANGELOG.md). To cite FERrep, use [CITATION.cff](CITATION.cff). Releases are prepared as
+described in [releasing](docs/releasing.md). See also [contributing](CONTRIBUTING.md) and [security](SECURITY.md).
+
 ## License
 
 MIT, see [LICENSE](LICENSE). The face alignment and the FAN adapter are based on
 [Emotion-FAN](LICENSES/Emotion-FAN.txt). [SVFAP](integrations/svfap/README.md) is not included, only an adapter
-for it.
+for it. See [third-party code](THIRD_PARTY.md) and the [license review](docs/licensing.md).

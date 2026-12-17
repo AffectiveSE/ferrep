@@ -1,0 +1,64 @@
+{
+  "VideoMAE-LICENSE": {
+    "url": "https://raw.githubusercontent.com/MCG-NJU/VideoMAE/main/LICENSE",
+    "sha256": "bc8f60ee50544b2dd70b4bc90e22de503aa23b317d284046a479811f2e06f396",
+    "bytes": 19333,
+    "ref": "main",
+    "mutable_ref": true
+  },
+  "VideoMAE-functional.py": {
+    "url": "https://raw.githubusercontent.com/MCG-NJU/VideoMAE/main/functional.py",
+    "sha256": "19c11a6295729f36f83cb5fd10b1d692c5c50643974fd6e70ebebb4b6f4ca4f7",
+    "bytes": 2915,
+    "ref": "main",
+    "mutable_ref": true,
+    "identical_to_packaged_svfap": true,
+    "line_similarity": 1.0
+  },
+  "VideoMAE-video_transforms.py": {
+    "url": "https://raw.githubusercontent.com/MCG-NJU/VideoMAE/main/video_transforms.py",
+    "sha256": "74a4205eeb12b8be90cf841312a272a3a1a31cbb0c154502076cd62cf399b272",
+    "bytes": 43894,
+    "ref": "main",
+    "mutable_ref": true,
+    "identical_to_packaged_svfap": false,
+    "line_similarity": 0.9976580796252927
+  },
+  "VideoMAE-optim_factory.py": {
+    "url": "https://raw.githubusercontent.com/MCG-NJU/VideoMAE/main/optim_factory.py",
+    "sha256": "8232ec0122a705d527c92416aefb10e36ad52dbe252375e460f809870e2ee5eb",
+    "bytes": 6601,
+    "ref": "main",
+    "mutable_ref": true,
+    "identical_to_packaged_svfap": false,
+    "line_similarity": 0.9081364829396326
+  },
+  "Perceiver-LICENSE": {
+    "url": "https://raw.githubusercontent.com/lucidrains/perceiver-pytorch/main/LICENSE",
+    "sha256": "fe74654058fe2ba069808dbf36defd6e207baf8859f36366a6a3ceae5aa6ecc5",
+    "bytes": 1066,
+    "ref": "main",
+    "mutable_ref": true
+  },
+  "Attention-LICENSE": {
+    "url": "https://raw.githubusercontent.com/jadore801120/attention-is-all-you-need-pytorch/master/LICENSE",
+    "sha256": "3f1c9ba4cb0db7f394e08c2236b1eadb58ba0b64d1be24858d85601c7da8a0f6",
+    "bytes": 1069,
+    "ref": "master",
+    "mutable_ref": true
+  },
+  "CutMix-LICENSE": {
+    "url": "https://raw.githubusercontent.com/clovaai/CutMix-PyTorch/master/LICENSE",
+    "sha256": "3605511138ad9cb49718384c790846d2d18a55f07f0e238d944e99c3b2f05fcb",
+    "bytes": 1063,
+    "ref": "master",
+    "mutable_ref": true
+  },
+  "timm-LICENSE": {
+    "url": "https://raw.githubusercontent.com/huggingface/pytorch-image-models/v0.4.12/LICENSE",
+    "sha256": "71b111620fa32c17a80ccd6db2da759d31a591e497d8b5f382174f59d1b59d49",
+    "bytes": 11343,
+    "ref": "v0.4.12",
+    "mutable_ref": false
+  }
+}
