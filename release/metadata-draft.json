@@ -1,6 +1,6 @@
 {
   "schema": "ferrep.archive-handoff-draft.v1",
-  "status": "unreleased_draft",
+  "status": "released",
   "resource_type": "software",
   "title": "FERrep: an extensible benchmark for facial-expression recognition",
   "creators": [
@@ -8,17 +8,17 @@
       "name": "Wróbel, Michał R."
     }
   ],
-  "description": "Extensible benchmark for selected external facial-expression recognition methods, with explicit evaluation contracts, preparation-inclusive cost accounting, resumable execution, metric audit and comparison with compatible stored reports. The repository is public; this release has not been published yet.",
+  "description": "Extensible benchmark for selected external facial-expression recognition methods, with explicit evaluation contracts, preparation-inclusive cost accounting, resumable execution, metric audit and comparison with compatible stored reports.",
   "software_version": "1.0.0",
   "publication_revision": "1.0.0",
-  "planned_release": "v1.0.0; no public tag yet",
+  "planned_release": "v1.0.0; tag and GitHub release published",
   "original_project_license": "MIT",
   "archive_license": "MIT",
   "repository_url": "https://github.com/AffectiveSE/ferrep",
-  "release_url": "PLACEHOLDER_RELEASE_URL",
+  "release_url": "https://github.com/AffectiveSE/ferrep/releases/tag/v1.0.0",
   "version_doi": null,
   "concept_doi": null,
-  "publication_date": null,
+  "publication_date": "2026-12-18",
   "private_security_contact": "michal.wrobel@pg.edu.pl",
   "keywords": [
     "facial-expression recognition",
@@ -27,9 +27,7 @@
     "research software"
   ],
   "public_upload_ready": false,
-  "unresolved": [
-    "Create the GitHub release and fill in release_url and publication_date"
-  ],
+  "unresolved": [],
   "ci_policy": "No CI; manual checks",
   "note": "Release worksheet. No DOI is used, so version_doi and concept_doi stay null. ORCID can be added.",
   "distribution_boundary": "Core, FAN, examples and the SVFAP adapter; the SVFAP implementation, source and weights are not included; see THIRD_PARTY.md",

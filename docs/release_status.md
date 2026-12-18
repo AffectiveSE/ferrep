@@ -1,7 +1,7 @@
 # Release status
 
-Version 1.0.0. The [repository](https://github.com/AffectiveSE/ferrep) is public, but the release has not
-been published yet.
+Version 1.0.0, published as a [GitHub release](https://github.com/AffectiveSE/ferrep/releases/tag/v1.0.0)
+on 18 December 2026.
 
 ## Tested
 
@@ -27,7 +27,6 @@ The saved reports were made with research code that preceded this repository and
 ## Not done
 
 - Running SVFAP with this version, because its files are not included, see [SVFAP](../integrations/svfap/README.md).
-- GitHub release with the built packages.
 - Checking the license of the SVFAP files supplied by users, see [licensing](licensing.md).
 
 There is no CI. The checks in [releasing](releasing.md) are run manually.

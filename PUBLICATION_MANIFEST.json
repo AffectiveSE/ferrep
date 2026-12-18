@@ -63,8 +63,8 @@
     },
     {
       "path": "CITATION.cff",
-      "bytes": 902,
-      "sha256": "6e2d0e9deb38e50aeccb5306f2c0a840d7a60483f628e1d721775d04ce714f11",
+      "bytes": 866,
+      "sha256": "6a4b363139170f521bfc323389eeae0d55ebf370d7f714a5b4fe384229c2a6ee",
       "role": "project file"
     },
     {
@@ -213,8 +213,8 @@
     },
     {
       "path": "docs/release_status.md",
-      "bytes": 1702,
-      "sha256": "fef64df22a3ddd51e0782367aaf90b69280a98034a830a5f3d69444a8ac7822c",
+      "bytes": 1661,
+      "sha256": "e686870c5fd725dadce7571f21a1c41804d479c3d5712a06468ce48dd3cd70a2",
       "role": "documentation"
     },
     {
@@ -411,8 +411,8 @@
     },
     {
       "path": "release/metadata-draft.json",
-      "bytes": 1765,
-      "sha256": "2aad2ae93056b7b6cb70a2c282f6cef814f69fe4f38d39412d084d76ead69d6f",
+      "bytes": 1667,
+      "sha256": "9d9ccad411ca83c3f0919a72a91684e9ae3163928a13e56af8fabe76fbbfddba",
       "role": "release metadata"
     },
     {
