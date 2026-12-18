@@ -13,6 +13,6 @@ There is no CI. Run the tests and the [release checks](docs/releasing.md) manual
 bash scripts/run_bounded.sh python3 -m unittest discover -s tests/core -v
 ```
 
-When reporting a bug, give the version, the command, the environment, the expected result and, if possible,
+Report bugs in the [issues](https://github.com/AffectiveSE/ferrep/issues). When reporting a bug, give the version, the command, the environment, the expected result and, if possible,
 a small example with synthetic data. Remove passwords, personal paths and dataset content.
 For security issues see [SECURITY.md](SECURITY.md).

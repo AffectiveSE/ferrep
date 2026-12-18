@@ -7,6 +7,6 @@
     "images": {"packages": {"Pillow": "11.1.0"}, "tools": [], "gpu": false},
     "video": {"packages": {"Pillow": "11.1.0", "numpy": "1.26.4", "opencv-python-headless": "4.11.0.86", "dlib-bin": "19.24.6"}, "tools": ["ffmpeg", "ffprobe"], "gpu": false},
     "fan": {"packages": {"Pillow": "11.1.0", "numpy": "1.26.4", "torch": "2.6.0+cu126"}, "tools": [], "gpu": true},
-    "svfap": {"packages": {"Pillow": "11.1.0", "numpy": "1.26.4", "torch": "2.6.0+cu126", "torchvision": "0.21.0+cu126", "timm": "0.4.12", "einops": "0.6.1"}, "tools": [], "gpu": true}
+    "svfap": {"packages": {"Pillow": "11.1.0", "numpy": "1.26.4", "torch": "2.6.0+cu126", "torchvision": "0.21.0+cu126", "timm": "0.4.12", "einops": "0.6.1", "opencv-python-headless": "4.11.0.86"}, "tools": [], "gpu": true}
   }
 }

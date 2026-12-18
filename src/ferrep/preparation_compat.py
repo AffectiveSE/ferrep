@@ -29,11 +29,31 @@ def assert_pixel_compatibility():
             raise ContractError('Legacy preparation pixel code changed: ' + name)
 
 
+def plan_difference(plan, current):
+    """Describe why a plan differs from the plan for the current code, tools and packages."""
+    try:
+        old, new = plan['pipeline'][0], current['pipeline'][0]
+    except (KeyError, IndexError, TypeError):
+        return 'the current plan'
+    reasons = []
+    if old.get('implementation_sha256') != new['implementation_sha256']:
+        reasons.append('this version of FERrep')
+    changed = sorted(k for k in set(old.get('artifacts', {})) | set(new['artifacts'])
+                     if old.get('artifacts', {}).get(k) != new['artifacts'].get(k))
+    if changed:
+        reasons.append('the files ' + ', '.join(changed))
+    if old.get('parameters', {}).get('dependencies') != new['parameters'].get('dependencies'):
+        reasons.append('the installed packages')
+    return ' and '.join(reasons) or 'the current plan'
+
+
 def check_execution_plan(plan, current):
     if plan == current:
         return dict(kind='current_plan')
     if len(plan.get('pipeline', [])) != 1 or plan['pipeline'][0]['implementation_sha256'] not in LEGACY_CORES:
-        raise ContractError('Expected exact current or registered compatible preparation plan implementation')
+        raise ContractError('Expected exact current or registered compatible preparation plan implementation: '
+                            f'the plan does not match {plan_difference(plan, current)}; '
+                            'use the same files or create the plan again with plan-preparation')
     assert_pixel_compatibility()
     reference = plan['pipeline'][0]['implementation_sha256']
     adjusted = copy.deepcopy(current)

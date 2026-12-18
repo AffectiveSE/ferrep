@@ -106,6 +106,21 @@ main(['validate-dataset',sys.argv[1],'--root',sys.argv[2]])
             with self.assertRaisesRegex(ContractError, 'pixel code changed'):
                 check_execution_plan(old, current)
 
+    def test_plan_mismatch_names_the_difference(self):
+        current = {'pipeline': [{'implementation_sha256': '2' * 64, 'parameters': {'dependencies': {'dlib': '19.24.6'}},
+                                 'artifacts': {'ffmpeg': '3' * 64, 'ffprobe': '5' * 64}}]}
+        tools = copy.deepcopy(current)
+        tools['pipeline'][0]['artifacts']['ffmpeg'] = '6' * 64
+        packages = copy.deepcopy(current)
+        packages['pipeline'][0]['parameters']['dependencies'] = {'dlib': '20.0'}
+        version = copy.deepcopy(tools)
+        version['pipeline'][0]['implementation_sha256'] = '4' * 64
+        for plan, reason in [(tools, 'does not match the files ffmpeg;'),
+                             (packages, 'does not match the installed packages;'),
+                             (version, 'does not match this version of FERrep and the files ffmpeg;')]:
+            with self.assertRaisesRegex(ContractError, reason):
+                check_execution_plan(plan, current)
+
 
 class LegacyPreparationResumeTests(unittest.TestCase):
     def test_legacy_partial_cache_is_reused_and_actual_execution_recorded(self):

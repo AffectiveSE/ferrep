@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 README = '''LOCAL UNPUBLISHED FILES
 
-Nothing has been uploaded and no DOI or tag has been created. Before publishing, read metadata-draft.json
+Nothing has been uploaded and no tag has been created. Before publishing, read metadata-draft.json
 and docs/releasing.md in the source archive.
 
 Check the files with: sha256sum -c SHA256SUMS

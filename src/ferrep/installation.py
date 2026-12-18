@@ -2,6 +2,8 @@
 import importlib.metadata
 import os
 import platform
+import pwd
+import re
 import shutil
 import subprocess
 import sys
@@ -79,9 +81,11 @@ def doctor(component='core', *, resource_profile=None, check_resources=False, to
                      'this is not a GPU training PASS.')
 
 
-def launch_arguments(profile_path, command):
+def launch_arguments(profile_path, command, unit=None):
     if not command:
         raise ContractError('A command is required after --')
+    if unit is not None and not re.fullmatch(r'ferrep-[A-Za-z0-9_.-]+', unit):
+        raise ContractError('The unit name must start with ferrep-, e.g. ferrep-prepare')
     path = Path(profile_path).resolve(strict=True)
     profile = read(path)
     validate_profile(profile, profile.get('scope'))
@@ -102,10 +106,32 @@ def launch_arguments(profile_path, command):
     properties = [f'WorkingDirectory={Path.cwd()}', f'MemoryMax={profile["memory_max_bytes"]}',
                   f'MemoryHigh={profile["memory_high_bytes"]}', 'MemorySwapMax=0', 'OOMPolicy=stop',
                   'KillMode=control-group', 'TimeoutStopSec=15', 'TasksMax=256']
+    # A named unit runs in the background and writes to the journal.
+    mode = ['--unit=' + unit, '--collect'] if unit else ['--wait', '--pipe', '--collect']
+    if unit:
+        env.append('PYTHONUNBUFFERED=1')
     # The executable is not resolved, because the link to Python selects the virtual environment.
-    return [systemd, '--user', '--wait', '--pipe', '--collect', *('--property=' + p for p in properties), *env,
+    return [systemd, '--user', *mode, *('--property=' + p for p in properties), *env,
             os.path.abspath(executable), *command[1:]]
 
 
-def bounded(profile_path, command):
-    return subprocess.run(launch_arguments(profile_path, command)).returncode
+def check_background():
+    """Refuse a job that would stop at logout or run next to another FERrep job."""
+    user = pwd.getpwuid(os.getuid()).pw_name
+    linger = subprocess.run(['loginctl', 'show-user', user, '-p', 'Linger', '--value'],
+                            capture_output=True, text=True)
+    if linger.stdout.strip() != 'yes':
+        raise ContractError('Linger=yes required for a job that continues after logout; run: loginctl enable-linger')
+    units = subprocess.run(['systemctl', '--user', 'list-units', '--plain', '--no-legend',
+                            '--state=active,activating,deactivating', 'ferrep-*'],
+                           capture_output=True, text=True, check=True)
+    active = [line.split()[0].removesuffix('.service') for line in units.stdout.splitlines() if line.strip()]
+    if active:
+        raise ContractError('Wait for existing job: ' + ', '.join(active))
+
+
+def bounded(profile_path, command, unit=None):
+    arguments = launch_arguments(profile_path, command, unit)
+    if unit:
+        check_background()
+    return subprocess.run(arguments).returncode

@@ -55,13 +55,14 @@ The script checks the build and copies the source archive, the wheel, `verificat
 `CHANGELOG.md`, `THIRD_PARTY.md`, the manifest and `release/metadata-draft.json`, with `SHA256SUMS`. It does
 not upload anything.
 
-`release/metadata-draft.json` is a worksheet, not a Zenodo request. Replace the placeholders with real values
-before publishing.
+`release/metadata-draft.json` is a worksheet with the metadata of the release. FERrep does not use DOIs.
 
 ## 4. Publish
 
-1. Fill in the repository URL, contact and other metadata. If the DOI should be in `CITATION.cff`, reserve it
-   in a Zenodo draft first ([guide](https://help.zenodo.org/docs/deposit/create-new-upload/)).
+1. Set the same version in `pyproject.toml`, `src/ferrep/__init__.py`, `CITATION.cff` and
+   `release/metadata-draft.json`, and describe it in `CHANGELOG.md`.
 2. Build and check again, because the files have changed.
-3. Create the tag and publish the files from the handoff as a Zenodo record of type Software. Cite the DOI of
-   the version, not the concept DOI ([records and versions](https://help.zenodo.org/docs/deposit/about-records/)).
+3. Create the tag, e.g. `v1.0.0`, and a GitHub release with the source archive, the wheel and `SHA256SUMS`
+   from the handoff.
+4. Fill in `release_url`, `publication_date` and `status` in `release/metadata-draft.json` and the release date
+   in `CITATION.cff`.

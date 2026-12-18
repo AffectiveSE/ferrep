@@ -23,11 +23,11 @@ Install only what you need. These versions were tested with Python 3.12:
 | `fan`: [FAN](../integrations/fan/README.md) | `pip install -r requirements/fan.txt` | GPU, weights |
 | `svfap`: [SVFAP](../integrations/svfap/README.md) | `pip install -r requirements/svfap.txt` | GPU, weights, implementation |
 
-Before `fan` or `svfap`, install PyTorch with CUDA:
+`fan` and `svfap` install PyTorch with CUDA 12.6 from the PyTorch package index. To install only PyTorch, use
+`pip install -r requirements/cuda-cu126.txt`.
 
-```bash
-pip install -r requirements/cuda-cu126.txt
-```
+ffmpeg and ffprobe are not Python packages. Install them with the system package manager, e.g.
+`sudo apt install ffmpeg`, or without root access unpack a static build and pass the full paths of both programs.
 
 Then check the component:
 
@@ -71,6 +71,32 @@ Swap is always disabled. These are limits of RAM, not of GPU memory. You can wri
 
 `scope` is `execution` or `preparation`. `device` is `cpu` or `cuda`.
 
-`scripts/run_bounded.sh` has the same limits as `local.json`. With both, all subprocesses are stopped
-when the command ends. Commands running for many hours need a session which stays active after logging
-out, e.g. `loginctl enable-linger`.
+`scripts/run_bounded.sh` has the same limits as `local.json` and cannot be changed. For more memory use
+`ferrep bounded` with another profile. With both, all subprocesses are stopped when the command ends.
+
+## Long commands
+
+Commands which run for many hours must survive logging out. Check that your user services keep running after
+logout:
+
+```bash
+loginctl show-user "$USER" -p Linger    # Linger=yes is needed
+loginctl enable-linger                  # may require the administrator
+```
+
+`--unit NAME` starts the command in the background as a user service and returns immediately. The output goes
+to the journal. The name must start with `ferrep-`. The command is refused without `Linger=yes` and while
+another `ferrep-*` service is running, so that two jobs do not share the memory and the GPU:
+
+```bash
+ferrep bounded --profile config/resources/preparation-32g.json --unit ferrep-prepare -- ferrep prepare ...
+systemctl --user is-active ferrep-prepare    # active while running
+journalctl --user -u ferrep-prepare -f
+systemctl --user stop ferrep-prepare         # stops the command and all its subprocesses
+systemctl --user list-units 'ferrep-*'       # all running FERrep jobs
+```
+
+After the end, also after a failure, the service is removed and `is-active` shows `inactive`. Check the result
+at the end of the journal: the JSON printed by the command and `Failed with result` after a failure. The name can
+then be used again. For the default limits use `--profile config/resources/local.json`. An interrupted
+preparation or run can be continued with `--resume`.

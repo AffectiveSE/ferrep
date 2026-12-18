@@ -9,28 +9,77 @@ The required [packages](installation.md#optional-packages) are not installed wit
 - all datasets: Pillow 11.1.0,
 - videos: NumPy 1.26.4, opencv-python-headless 4.11.0.86, dlib-bin 19.24.6, ffmpeg and ffprobe.
 
-Videos also need a directory with two dlib models: `shape_predictor_5_face_landmarks.dat`
-and `mmod_human_face_detector.dat`.
+Videos also need a directory with two dlib models, which find and align the faces:
+`shape_predictor_5_face_landmarks.dat` and `mmod_human_face_detector.dat`. They are not included. Download
+them from [dlib-models](https://github.com/davisking/dlib-models) and unpack:
+
+```bash
+mkdir -p ~/detectors && cd ~/detectors
+wget http://dlib.net/files/shape_predictor_5_face_landmarks.dat.bz2 http://dlib.net/files/mmod_human_face_detector.dat.bz2
+bunzip2 *.bz2
+```
+
+The plan saves the hashes of both files, so the same files must be used until the preparation is finished.
 
 ## Running
 
-`scripts/run_bounded.sh` runs a command with the required memory limits (1 GiB, no swap).
+`scripts/run_bounded.sh` runs a command with the required memory limits (1 GiB, no swap). Set the paths
+of the tools first; the plan saves their hashes, so use the same files for `plan-preparation` and `prepare`:
+
+```bash
+T=/usr/bin          # directory with ffmpeg and ffprobe
+D=~/detectors       # directory with the two dlib models
+TOOLS="--ffmpeg $T/ffmpeg --ffprobe $T/ffprobe --detectors $D"
+```
+
+RAVDESS:
 
 ```bash
 bash scripts/run_bounded.sh ferrep plan-preparation --manifest output/ravdess/manifest.json \
-  --output output/ravdess-plan.json \
-  --ffmpeg /usr/bin/ffmpeg --ffprobe /usr/bin/ffprobe --detectors /data/detectors
-
+  --output output/ravdess-plan.json $TOOLS
 bash scripts/run_bounded.sh ferrep prepare --manifest output/ravdess/manifest.json \
   --plan output/ravdess-plan.json --import-receipt output/ravdess/receipt.json \
-  --root /data/RAVDESS --output output/ravdess-cache \
-  --ffmpeg /usr/bin/ffmpeg --ffprobe /usr/bin/ffprobe --detectors /data/detectors
-
+  --root /data/RAVDESS --output output/ravdess-cache $TOOLS
 bash scripts/run_bounded.sh ferrep verify-cache --output output/ravdess-cache
 ```
 
-For DFEW omit the tool options and add `--password-file` to `prepare`. The password is not
-passed on the command line of the worker and is not saved.
+CREMA-D:
+
+```bash
+bash scripts/run_bounded.sh ferrep plan-preparation --manifest output/cremad/manifest.json \
+  --output output/cremad-plan.json $TOOLS
+bash scripts/run_bounded.sh ferrep prepare --manifest output/cremad/manifest.json \
+  --plan output/cremad-plan.json --import-receipt output/cremad/receipt.json \
+  --root /data/CREMA-D/VideoFlash --output output/cremad-cache $TOOLS
+bash scripts/run_bounded.sh ferrep verify-cache --output output/cremad-cache
+```
+
+DFEW needs no tools or detectors, but `prepare` reads the frames from the archives, so it needs the
+[password file](datasets.md#dfew):
+
+```bash
+bash scripts/run_bounded.sh ferrep plan-preparation --manifest output/dfew/manifest.json \
+  --output output/dfew-plan.json
+bash scripts/run_bounded.sh ferrep prepare --manifest output/dfew/manifest.json \
+  --plan output/dfew-plan.json --import-receipt output/dfew/receipt.json \
+  --root /data/DFEW --output output/dfew-cache --password-file ~/.dfew-password
+bash scripts/run_bounded.sh ferrep verify-cache --output output/dfew-cache
+```
+
+The password is not passed on the command line of the worker and is not saved.
+
+Preparing a whole dataset takes hours. On a server, run it in the background with more memory, see
+[more memory](#more-memory) and [long commands](installation.md#long-commands):
+
+```bash
+ferrep bounded --profile config/resources/preparation-32g.json --unit ferrep-prepare-cremad -- \
+  ferrep prepare --manifest output/cremad/manifest.json \
+  --plan output/cremad-plan.json --import-receipt output/cremad/receipt.json \
+  --root /data/CREMA-D/VideoFlash --output output/cremad-cache $TOOLS
+journalctl --user -u ferrep-prepare-cremad -f
+```
+
+If the job stops before the end, run the same command with `--resume`.
 
 ## More memory
 

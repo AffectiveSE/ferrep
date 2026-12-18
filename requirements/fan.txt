@@ -1,4 +1,4 @@
-# Install cuda-cu126.txt first.
+--extra-index-url https://download.pytorch.org/whl/cu126
 -r images.txt
 numpy==1.26.4
 torch==2.6.0+cu126

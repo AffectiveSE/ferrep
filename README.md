@@ -6,7 +6,8 @@ FERrep runs a method on a fixed dataset and protocol, and saves a result that ca
 and compared with other results without running the methods again. It measures the quality and
 the time cost, including the data preparation.
 
-- Importers for RAVDESS, CREMA-D and DFEW. The data is not included.
+- Importers for RAVDESS, CREMA-D and DFEW. The data is not included, see [datasets](docs/datasets.md) for
+  where to obtain it.
 - Data preparation: video decoding, face detection and alignment.
 - Methods added as a single Python file, without changes in the benchmark.
 - A time limit for each run, with pausing and resuming.
@@ -28,8 +29,8 @@ The core has no other dependencies. Data preparation and the GPU methods need ad
 [installation](docs/installation.md).
 
 By default, runs and data preparation require a memory limit of 1 GiB without swap.
-`scripts/run_bounded.sh` runs a command with these limits. If it cannot find `ferrep`, use the
-full path to the command. Other limits can be set with a [profile](docs/installation.md#memory-limits).
+`scripts/run_bounded.sh` runs a command with these limits. Other limits can be set with a
+[profile](docs/installation.md#memory-limits).
 
 ## Usage
 
@@ -60,9 +61,9 @@ bash scripts/run_bounded.sh python3 -m unittest discover -s tests/core -v
 
 ## Status
 
-Version 1.0.0rc1 is a release candidate, see [release status](docs/release_status.md) and the
-[changelog](CHANGELOG.md). To cite FERrep, use [CITATION.cff](CITATION.cff). Releases are prepared as
-described in [releasing](docs/releasing.md). See also [contributing](CONTRIBUTING.md) and [security](SECURITY.md).
+Version 1.0.0, see [release status](docs/release_status.md) and the [changelog](CHANGELOG.md). To cite FERrep,
+use [CITATION.cff](CITATION.cff). Releases are prepared as described in [releasing](docs/releasing.md). See also
+[contributing](CONTRIBUTING.md) and [security](SECURITY.md).
 
 ## License
 

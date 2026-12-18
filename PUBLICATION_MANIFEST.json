@@ -1,7 +1,7 @@
 {
   "schema": "ferrep.publication-inventory.v1",
-  "publication_revision": "rc1",
-  "core_version": "1.0.0rc1",
+  "publication_revision": "1.0.0",
+  "core_version": "1.0.0",
   "public_release_ready": false,
   "exclusions": [
     {
@@ -57,20 +57,20 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 2040,
-      "sha256": "1c6b1b850a1a2bd630c2510d2720aa88f833a30512efd5aa47b0f29755ac361f",
+      "bytes": 2847,
+      "sha256": "31327c0493f44f39b3b25ee889e88445571691f5a4cbbfcaa14e5c9f187454cd",
       "role": "project file"
     },
     {
       "path": "CITATION.cff",
-      "bytes": 834,
-      "sha256": "a2c81a7385e2907134d5111b878e23f850f54cb6257702c35f5fcbae08cc4556",
+      "bytes": 902,
+      "sha256": "6e2d0e9deb38e50aeccb5306f2c0a840d7a60483f628e1d721775d04ce714f11",
       "role": "project file"
     },
     {
       "path": "CONTRIBUTING.md",
-      "bytes": 874,
-      "sha256": "702004ee150b7fc752a70420326fc3e146a1d5310a556e7c01dfd37c1e9a9ec8",
+      "bytes": 949,
+      "sha256": "36abae063c9275560d28ff0ef78b9274fffc828a7bfa50820b52fdd1494271bd",
       "role": "project file"
     },
     {
@@ -93,14 +93,14 @@
     },
     {
       "path": "README.md",
-      "bytes": 2889,
-      "sha256": "2e77a2d2de62e4ddf86239513124f43958c6b6d71be3f6b5ac40fd34d1fc0825",
+      "bytes": 2860,
+      "sha256": "08edbf17fadfec5e34a40b40c25246102f92e56e7cd4313170eb84c0379ee823",
       "role": "project file"
     },
     {
       "path": "SECURITY.md",
-      "bytes": 688,
-      "sha256": "e41715922d48950b67323e4bf2bf180322bca39a2fe0044ccb8297a77a26674b",
+      "bytes": 711,
+      "sha256": "a34ca517fef30fd812e100139475d67fd2a64327dd9fdd821e33e935cf45d578",
       "role": "project file"
     },
     {
@@ -147,8 +147,8 @@
     },
     {
       "path": "docs/datasets.md",
-      "bytes": 3286,
-      "sha256": "ecce8be2871349f610c6228c4064ab974c6b120c032b63f4f4fbc49cd757a81b",
+      "bytes": 5550,
+      "sha256": "bb50ebaba71acf8fe6033fda099db50eb0617de2de88be39c065074c15893004",
       "role": "documentation"
     },
     {
@@ -177,8 +177,8 @@
     },
     {
       "path": "docs/installation.md",
-      "bytes": 2598,
-      "sha256": "fa634a5818716b423d9ba51390186c17af28290e4e5bb5b83129772556f352b7",
+      "bytes": 4185,
+      "sha256": "9c950cd4ebee2d2daa74160b49439802a70d55f9288e2fa78517ae95026c2592",
       "role": "documentation"
     },
     {
@@ -201,8 +201,8 @@
     },
     {
       "path": "docs/preparation.md",
-      "bytes": 4478,
-      "sha256": "5c5866c112a9e50d4d38ebe452fc83ae0a18423e42d8d65bb6155cd8bb2e0c23",
+      "bytes": 6680,
+      "sha256": "9609aec3333cbdc2a284fe32ea5f8bff6f9599006e28e4d9bf868851679fabaf",
       "role": "documentation"
     },
     {
@@ -213,20 +213,20 @@
     },
     {
       "path": "docs/release_status.md",
-      "bytes": 1606,
-      "sha256": "3d1384ef1c0af2a73f035721d34f53838179d07756b232712bd73ca07eb66452",
+      "bytes": 1702,
+      "sha256": "fef64df22a3ddd51e0782367aaf90b69280a98034a830a5f3d69444a8ac7822c",
       "role": "documentation"
     },
     {
       "path": "docs/releasing.md",
-      "bytes": 2948,
-      "sha256": "9ef188f040f90f584162126289db882cd9bee182667994288141ba35793dd6b3",
+      "bytes": 2915,
+      "sha256": "e2171f392917f11c8c62f068daa0a5d9ecabf7d64690b9004a3b83cf66370fdf",
       "role": "documentation"
     },
     {
       "path": "docs/user_guide.md",
-      "bytes": 2679,
-      "sha256": "2d52bba7211b705b7f74d435d49eb7a05f1c1bf819cd3719717984b6522d3a82",
+      "bytes": 3950,
+      "sha256": "9de35d0a9aa19c83b44c6db3410930a5c170ed067d7d6ac0f389140d4a948206",
       "role": "documentation"
     },
     {
@@ -285,8 +285,8 @@
     },
     {
       "path": "integrations/fan/README.md",
-      "bytes": 2069,
-      "sha256": "f515ea764f7ecf2c860400d9dd8f540934c7a463f38ef548bd1ef9dcfe712677",
+      "bytes": 4954,
+      "sha256": "b8e47dc0b2c925e03e058e9f81b1f0bed447d24668a0c9f0e0f50808410b6594",
       "role": "optional method adapter"
     },
     {
@@ -303,8 +303,8 @@
     },
     {
       "path": "integrations/svfap/README.md",
-      "bytes": 2289,
-      "sha256": "f9f320c9b7ad42f912d2fe257bce95c529fde1af1b5de7dc79e4de0c7353a269",
+      "bytes": 6101,
+      "sha256": "0a1be93c387de501c1fb00464bfd2c22cb8636bd5b47e63019fcf365d0237381",
       "role": "optional method adapter"
     },
     {
@@ -327,8 +327,8 @@
     },
     {
       "path": "pyproject.toml",
-      "bytes": 968,
-      "sha256": "96e46b2c1604e76b4e2cca37fa0381f2420679236fae9f731724aa6e4f1a9cf8",
+      "bytes": 965,
+      "sha256": "797b147e81960430e1e9c2b7cf3c5e33c7d36094ac356ae195375f6e48717dfa",
       "role": "project file"
     },
     {
@@ -411,8 +411,8 @@
     },
     {
       "path": "release/metadata-draft.json",
-      "bytes": 1826,
-      "sha256": "24e720cae8231efd938d8d95f46da2203178b60b3bb29223a29cfa5e30086c82",
+      "bytes": 1765,
+      "sha256": "2aad2ae93056b7b6cb70a2c282f6cef814f69fe4f38d39412d084d76ead69d6f",
       "role": "release metadata"
     },
     {
@@ -429,8 +429,8 @@
     },
     {
       "path": "requirements/fan.txt",
-      "bytes": 79,
-      "sha256": "c0ea7202b3a1673dd660c5307e88ba28a344cea4a040c2e7531d3ef989124010",
+      "bytes": 104,
+      "sha256": "52ef62913c4ecf7bd7b6459fe1bddd030acac9d4778557e488bdce156635f5e8",
       "role": "optional dependencies"
     },
     {
@@ -447,8 +447,8 @@
     },
     {
       "path": "requirements/svfap.txt",
-      "bytes": 64,
-      "sha256": "dbebd63057a1e0ab562eba45706a0ff7a53c019939dca42259a7569f9b4beb2e",
+      "bytes": 98,
+      "sha256": "9d0184dd8767859fd30793bee796a33c02b5e462979fc652e1a242d4443d6378",
       "role": "optional dependencies"
     },
     {
@@ -471,14 +471,14 @@
     },
     {
       "path": "scripts/prepare_archive.py",
-      "bytes": 4850,
-      "sha256": "ee47df04c3fa5dcefd295a0231cea4a24a596806d1872c425ac2d285fc02684f",
+      "bytes": 4843,
+      "sha256": "9f3fa6376f8e794688e01c2b4a4ce0455888efe37ca1e1f2d9b168dc6074ad80",
       "role": "tooling"
     },
     {
       "path": "scripts/run_bounded.sh",
-      "bytes": 595,
-      "sha256": "d194e96eeab1b01f8d7522a2564ef9595af021673319cecff3ddac5da2c1979a",
+      "bytes": 608,
+      "sha256": "7f9f462c35f46d7066f35d416554ccef048ce8b2f8fffb4db9e0f18c9cfc71a5",
       "role": "tooling"
     },
     {
@@ -489,8 +489,8 @@
     },
     {
       "path": "src/ferrep/__init__.py",
-      "bytes": 100,
-      "sha256": "61f45408dbb01bcfe02866b1f48366e18a68dcb6de16428aaac85afa9f2b477d",
+      "bytes": 97,
+      "sha256": "cbae7c43b01d86303d25efbe4ceb1c340085a9c90b69dc2aadefb98e68742fec",
       "role": "benchmark core"
     },
     {
@@ -525,8 +525,8 @@
     },
     {
       "path": "src/ferrep/cli.py",
-      "bytes": 29841,
-      "sha256": "50d33e140c6869899846578e12d2a519054a8435d588a5ccf804c79021a88837",
+      "bytes": 30329,
+      "sha256": "87460eed636a9e716031daa7c7ea904acea9d2f0d91b8eb166dc33775e286f97",
       "role": "benchmark core"
     },
     {
@@ -549,8 +549,8 @@
     },
     {
       "path": "src/ferrep/environments/qualified.json",
-      "bytes": 838,
-      "sha256": "b584b238291dd7e001b3eec3e52f93d65b73d9194f0cd68067e2aac7705cbadb",
+      "bytes": 877,
+      "sha256": "137b65207c05c21d8f13eda5cba84d46f7a7066aa5b8317660de6d044ebf8ba4",
       "role": "benchmark core"
     },
     {
@@ -585,8 +585,8 @@
     },
     {
       "path": "src/ferrep/installation.py",
-      "bytes": 5470,
-      "sha256": "ea3eb77e6e55e289fbcd66f63c903a6868b2ef06c9d33d56584e9343a4bcdab4",
+      "bytes": 6846,
+      "sha256": "3ab846193a2ae0f47065af38febabbf1d0d1af00a9832acfbf477003cbc1763d",
       "role": "benchmark core"
     },
     {
@@ -633,8 +633,8 @@
     },
     {
       "path": "src/ferrep/preparation_compat.py",
-      "bytes": 2351,
-      "sha256": "90acc03d1adf133ff94c4d6cc4965ee2e9dc5d721f62a3d171df60a02ba48e33",
+      "bytes": 3405,
+      "sha256": "ef4bf20e24987de7e1f25393dde01afd0861a32080fe7f3e98a04f4bf20b712e",
       "role": "benchmark core"
     },
     {
@@ -777,8 +777,8 @@
     },
     {
       "path": "tests/core/test_installation.py",
-      "bytes": 7296,
-      "sha256": "39fb36f9bbd9a740a0dadf4059f497b56b047ec56358373a3516b85f00f2ccc0",
+      "bytes": 8788,
+      "sha256": "774b4fcf4f270f776ce8c67ec0b067c2a104b9438e805676cdda7354c4f97834",
       "role": "tests"
     },
     {
@@ -795,8 +795,8 @@
     },
     {
       "path": "tests/core/test_preparation_resources.py",
-      "bytes": 7232,
-      "sha256": "cc7aac2b23846b7d6921387034cf43c9b3107df0a9431c220f572394bc09745d",
+      "bytes": 8208,
+      "sha256": "6bd470371d8efb71a337b93f7170bf6bd59267b5b6e77f64814c7162db48ad7d",
       "role": "tests"
     },
     {

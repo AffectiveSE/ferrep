@@ -110,6 +110,30 @@ class InstallationTests(unittest.TestCase):
             # Resolving a venv's Python symlink would silently bypass its packages.
             self.assertEqual(args[-3], str(python))
             self.assertEqual(args[-1], 'literal $(not_a_shell)')
+            self.assertIn('--wait', args)
+            with patch.object(installation.shutil, 'which', side_effect=which):
+                background = installation.launch_arguments(path, ['python', '-V'], unit='ferrep-prepare')
+            self.assertIn('--unit=ferrep-prepare', background)
+            self.assertIn('--collect', background)
+            self.assertFalse({'--wait', '--pipe'} & set(background))
+            self.assertIn('--property=MemoryMax=' + str(4 * 1024**3), background)
+            with self.assertRaisesRegex(ContractError, 'must start with ferrep-'):
+                installation.launch_arguments(path, ['python', '-V'], unit='prepare')
+
+    def test_background_job_needs_linger_and_no_other_job(self):
+        def systemd(linger, units):
+            def run(argv, **kwargs):
+                output = linger if argv[0] == 'loginctl' else units
+                return subprocess.CompletedProcess(argv, 0, stdout=output, stderr='')
+            return patch.object(installation.subprocess, 'run', side_effect=run)
+
+        with systemd('no\n', ''), self.assertRaisesRegex(ContractError, 'Linger=yes required'):
+            installation.check_background()
+        units = 'ferrep-fan.service loaded active running /usr/bin/env ...\n'
+        with systemd('yes\n', units), self.assertRaisesRegex(ContractError, 'Wait for existing job: ferrep-fan'):
+            installation.check_background()
+        with systemd('yes\n', ''):
+            installation.check_background()
 
     def test_optional_requirements_match_doctor_recipes(self):
         root = Path(__file__).resolve().parents[2]

@@ -7,5 +7,5 @@ exec systemd-run --user --wait --pipe --collect \
   --property=MemoryMax=1G --property=MemoryHigh=896M --property=MemorySwapMax=0 \
   --property=OOMPolicy=stop --property=KillMode=control-group \
   --property=TimeoutStopSec=15 --property=TasksMax=64 \
-  env OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  env PATH="$PATH" OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
   NUMEXPR_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 "$@"

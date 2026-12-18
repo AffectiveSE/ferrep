@@ -1,6 +1,7 @@
 # Release status
 
-Version 1.0.0rc1 is a release candidate. It has not been published.
+Version 1.0.0. The [repository](https://github.com/AffectiveSE/ferrep) is public, but the release has not
+been published yet.
 
 ## Tested
 
@@ -9,11 +10,12 @@ Version 1.0.0rc1 is a release candidate. It has not been published.
   without network access and runs the tests and an external method there.
 - The saved FAN and SVFAP reports are audited by the tests, and their comparison gives the saved
   `comparison.json`.
+- On a GPU server: the import and preparation of RAVDESS, CREMA-D and DFEW, and the final benchmark of FAN on
+  them: check, calibrations, plan, run and `audit-final`.
 
 ## Tested with earlier research code
 
-The GPU tests were made with research code that preceded this repository. They do not apply to
-1.0.0rc1, which has a different source hash.
+The saved reports were made with research code that preceded this repository and has a different source hash.
 
 - The FAN and SVFAP reports in [references](../references/full-cohort-v1/README.md) were created with version
   0.8.2.dev1 of that code.
@@ -24,10 +26,8 @@ The GPU tests were made with research code that preceded this repository. They d
 
 ## Not done
 
-- Running 1.0.0rc1 on a GPU. Checks and calibrations must be repeated with this version anyway, because
-  they depend on the version of FERrep.
-- Repository URL, contact for security issues, affiliation and DOI.
-- Review of the Git history before publishing.
+- Running SVFAP with this version, because its files are not included, see [SVFAP](../integrations/svfap/README.md).
+- GitHub release with the built packages.
 - Checking the license of the SVFAP files supplied by users, see [licensing](licensing.md).
 
 There is no CI. The checks in [releasing](releasing.md) are run manually.

@@ -1,8 +1,21 @@
 # Changelog
 
-Versions before 1.0.0rc1 were development versions and were not published. The saved FAN and SVFAP results
-and the GPU tests were made with earlier research code, which had some of the same version numbers. They were
-not made with the code of this repository, see [release status](docs/release_status.md).
+Versions before 1.0.0 were development versions and release candidates and were not released. The saved FAN
+and SVFAP results were made with earlier research code, which had some of the same version numbers, not with
+the code of this repository, see [release status](docs/release_status.md).
+
+## 1.0.0
+
+- Repository URL, security contact and affiliation of the author.
+- `ferrep bounded --unit NAME` runs a command in the background as a user service; it requires
+  `Linger=yes` and refuses to start while another FERrep job is running.
+- `run_bounded.sh` finds commands of the active virtual environment.
+- The `fan` and `svfap` requirements install PyTorch with CUDA from the PyTorch index.
+- Clear errors for a missing ffmpeg or ffprobe and for a preparation plan that does not match.
+- Documentation: where to obtain the datasets, the dlib detector files and long-running jobs; the preparation
+  of all three datasets; the final benchmark of FAN step by step; how to write an own SVFAP adapter.
+- The `svfap` requirements include opencv-python-headless.
+- No changes in data preparation, training or metrics.
 
 ## 1.0.0rc1
 

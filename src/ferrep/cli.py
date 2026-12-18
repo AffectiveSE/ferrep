@@ -20,6 +20,16 @@ def read_password(path):
     return getpass.getpass('DFEW password: ').encode()
 
 
+def check_tools(args):
+    """Report a missing ffmpeg or ffprobe before the command starts."""
+    if args.handler is handle_doctor:
+        return
+    for name in ('ffmpeg', 'ffprobe'):
+        path = getattr(args, name, None)
+        if path and not Path(path).is_file():
+            raise ContractError(f'{name} not found: {path}')
+
+
 def handle_doctor(args):
     from .installation import doctor
     result = doctor(args.component, resource_profile=read(args.resource_profile) if args.resource_profile else None,
@@ -30,7 +40,7 @@ def handle_doctor(args):
 
 def handle_bounded(args):
     from .installation import bounded
-    sys.exit(bounded(args.profile, args.argv[1:] if args.argv[:1] == ['--'] else args.argv))
+    sys.exit(bounded(args.profile, args.argv[1:] if args.argv[:1] == ['--'] else args.argv, args.unit))
 
 
 def handle_validate_dataset(args):
@@ -361,6 +371,7 @@ def main(argv=None):
 
     bounded = commands.add_parser('bounded', help='Run a command with the memory limits from a profile')
     bounded.add_argument('--profile', required=True)
+    bounded.add_argument('--unit', help='Run in the background as this user service; output goes to the journal')
     bounded.add_argument('argv', nargs=argparse.REMAINDER)
     bounded.set_defaults(handler=handle_bounded)
 
@@ -590,6 +601,7 @@ def main(argv=None):
 
     args = parser.parse_args(argv)
     try:
+        check_tools(args)
         result, exit_code = args.handler(args)
         print(json.dumps(result, indent=2, allow_nan=False))
         return sys.exit(exit_code)

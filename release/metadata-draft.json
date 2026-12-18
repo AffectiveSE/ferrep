@@ -1,25 +1,25 @@
 {
   "schema": "ferrep.archive-handoff-draft.v1",
-  "status": "local_unpublished_draft",
+  "status": "unreleased_draft",
   "resource_type": "software",
   "title": "FERrep: an extensible benchmark for facial-expression recognition",
   "creators": [
     {
-      "name": "Wróbel, Michał"
+      "name": "Wróbel, Michał R."
     }
   ],
-  "description": "Extensible benchmark for selected external facial-expression recognition methods, with explicit evaluation contracts, preparation-inclusive cost accounting, resumable execution, metric audit and comparison with compatible stored reports. This release candidate has not been published.",
-  "software_version": "1.0.0rc1",
-  "publication_revision": "rc1",
-  "planned_release": "v1.0.0-rc1; no public tag yet",
+  "description": "Extensible benchmark for selected external facial-expression recognition methods, with explicit evaluation contracts, preparation-inclusive cost accounting, resumable execution, metric audit and comparison with compatible stored reports. The repository is public; this release has not been published yet.",
+  "software_version": "1.0.0",
+  "publication_revision": "1.0.0",
+  "planned_release": "v1.0.0; no public tag yet",
   "original_project_license": "MIT",
   "archive_license": "MIT",
-  "repository_url": "PLACEHOLDER_REPOSITORY_URL",
+  "repository_url": "https://github.com/AffectiveSE/ferrep",
   "release_url": "PLACEHOLDER_RELEASE_URL",
   "version_doi": null,
   "concept_doi": null,
   "publication_date": null,
-  "private_security_contact": "PLACEHOLDER_CONTACT",
+  "private_security_contact": "michal.wrobel@pg.edu.pl",
   "keywords": [
     "facial-expression recognition",
     "benchmarking",
@@ -28,15 +28,13 @@
   ],
   "public_upload_ready": false,
   "unresolved": [
-    "Version 1.0.0rc1 has not been run on a GPU",
-    "Replace the repository, contact and affiliation placeholders and assign a DOI before publication",
-    "Review the Git history before publishing the repository"
+    "Create the GitHub release and fill in release_url and publication_date"
   ],
   "ci_policy": "No CI; manual checks",
-  "note": "Local worksheet, not a Zenodo API request or .zenodo.json. Null fields are unknown. ORCID and affiliation can be added.",
+  "note": "Release worksheet. No DOI is used, so version_doi and concept_doi stay null. ORCID can be added.",
   "distribution_boundary": "Core, FAN, examples and the SVFAP adapter; the SVFAP implementation, source and weights are not included; see THIRD_PARTY.md",
   "author_placeholders": {
-    "affiliation": "PLACEHOLDER_AFFILIATION",
-    "corresponding_email": "PLACEHOLDER_EMAIL"
+    "affiliation": "Gdańsk University of Technology, Faculty of Electronics, Telecommunications and Informatics",
+    "corresponding_email": "michal.wrobel@pg.edu.pl"
   }
 }

@@ -1,7 +1,7 @@
 # User guide
 
-This guide shows how to run a new method and compare it with saved results. FAN and SVFAP are only
-examples; any method with an [adapter](adapter_api.md) can be used.
+This guide shows how to run a method and compare it with the [saved results](../references/full-cohort-v1/README.md)
+of FAN and SVFAP. Any method with an [adapter](adapter_api.md) can be used.
 
 ## 1. Install
 
@@ -31,15 +31,39 @@ use. Changing any of them later creates a different benchmark.
 Create a plan and [prepare](preparation.md) each dataset, then check the cache with `verify-cache`. In a final
 benchmark, run these commands with [`measure-cost`](final_benchmark.md#measuring-the-preparation), so that
 their time, including failed attempts, is charged. If the caches were prepared before, import their cost
-with `import-preparation-cost`.
+with `import-preparation-cost` from a final report that used the same caches. Caches prepared without
+`measure-cost` and not used by any final report have no measured cost; prepare them again with
+`measure-cost`.
 
 To compare with the [saved results](../references/full-cohort-v1/README.md), the same caches are needed.
 
 ## 4. Add the method
 
+### FAN
+
+FAN is included and needs only its weights. [Its README](../integrations/fan/README.md) describes all steps:
+
+1. [Install](installation.md) the `fan` component and check it with `ferrep doctor --component fan`.
+2. Describe the FER+ weights in `assets.json`. A file with another hash is refused.
+3. Save the configuration from the section "Run" of the README as `fan.json`.
+4. Run `integrations/fan/check.py` and [calibrate](evaluation_calibration.md) the method on each dataset,
+   both with [`measure-cost`](final_benchmark.md#measuring-the-method).
+
+The section "Run" of the README shows all commands up to `run-final`.
+
+### SVFAP
+
+SVFAP cannot be run from this repository alone: our implementation and the SVFAP source used in the
+research are not included. Its saved report can still be audited and compared. To run SVFAP, write your
+own adapter as described in [its README](../integrations/svfap/README.md); it will be a different method
+from the saved one.
+
+### A new method
+
 Write an [API 3 adapter](adapter_api.md) and list its weights in `assets.json`. Prepare a check that trains
 the method on a few training clips and confirms that resuming gives the same result, like `check.py` for
 [FAN](../integrations/fan/README.md). Then [calibrate](evaluation_calibration.md) the method on each dataset.
+Run both with [`measure-cost`](final_benchmark.md#measuring-the-method).
 
 ## 5. Run
 
